@@ -510,7 +510,7 @@ fi
 mkdir -p "$HOME/.config"
 touch "$DONE_FLAG"
 # NgeOS 公式デフォルト壁紙が存在する場合は初期設定として適用
-if [ -f /usr/share/backgrounds/ngeos/default.png ]; then
+if [ -f /usr/share/backgrounds/ngeos/default.jpg ]; then
     mkdir -p "$HOME/.config/cosmic/com.system76.CosmicBackground/v1"
     cat << 'BG_EOF' > "$HOME/.config/cosmic/com.system76.CosmicBackground/v1/all"
 (
