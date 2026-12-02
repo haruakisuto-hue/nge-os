@@ -1,27 +1,43 @@
 #!/bin/bash
-
 set -ouex pipefail
 
-# Copy the contents of system_files/ of the git repo to /
-cp -avf "/ctx/system_files"/. /
+# 1. OSの表示名を NgeOS に設定
+sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="NgeOS"/' /usr/lib/os-release
+sed -i 's/^NAME=.*/NAME="NgeOS"/' /usr/lib/os-release
 
-### Install packages
+# 2. COSMIC デスクトップ環境と標準アプリ群のインストール
+dnf5 install -y \
+    cosmic-session \
+    cosmic-comp \
+    cosmic-panel \
+    cosmic-applets \
+    cosmic-app-library \
+    cosmic-bg \
+    cosmic-icon-theme \
+    cosmic-launcher \
+    cosmic-notifications \
+    cosmic-osd \
+    cosmic-settings \
+    cosmic-settings-daemon \
+    cosmic-greeter \
+    cosmic-files \
+    cosmic-terminal \
+    cosmic-edit \
+    cosmic-store \
+    xdg-desktop-portal-cosmic \
+    gnome-keyring \
+    gvfs-smb \
+    NetworkManager-wifi \
+    iwlwifi-mvm-firmware
 
-# Packages can be installed from any enabled yum repo on the image.
-# RPMfusion repos are available by default in ublue main images
-# List of rpmfusion packages can be found here:
-# https://mirrors.rpmfusion.org/mirrorlist?path=free/fedora/updates/43/x86_64/repoview/index.html&protocol=https&redirect=1
+# 3. 日本語入力（Mozc）とフォント（Noto Sans JP）の導入
+dnf5 install -y \
+    fcitx5-mozc \
+    fcitx5-autostart \
+    google-noto-sans-cjk-jp-fonts
 
-# this installs a package from fedora repos
-dnf5 install -y tmux
+# 4. COSMIC のログイン画面（cosmic-greeter）を有効化
+systemctl enable cosmic-greeter.service
 
-# Use a COPR Example:
-#
-# dnf5 -y copr enable ublue-os/staging
-# dnf5 -y install package
-# Disable COPRs so they don't end up enabled on the final image:
-# dnf5 -y copr disable ublue-os/staging
-
-#### Example for enabling a System Unit File
-
-systemctl enable podman.socket
+# 5. キャッシュを削除してイメージを軽量化
+dnf5 clean all
