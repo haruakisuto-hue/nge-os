@@ -509,6 +509,21 @@ fi
 
 mkdir -p "$HOME/.config"
 touch "$DONE_FLAG"
+# NgeOS 公式デフォルト壁紙が存在する場合は初期設定として適用
+if [ -f /usr/share/backgrounds/ngeos/default.png ]; then
+    mkdir -p "$HOME/.config/cosmic/com.system76.CosmicBackground/v1"
+    cat << 'BG_EOF' > "$HOME/.config/cosmic/com.system76.CosmicBackground/v1/all"
+(
+    output: "all",
+    source: Path("/usr/share/backgrounds/ngeos/default.png"),
+    filter_by_theme: true,
+    rotation_frequency: 300,
+    filter_method: Lanczos,
+    scaling_mode: Zoom,
+    sampling_method: Alphanumeric,
+)
+BG_EOF
+fi
 
 # Flathub の確実な有効化（ビルド時にオフラインだった場合の保険）
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || true
