@@ -3,12 +3,8 @@ FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 
-# Base Image（COSMICを載せるための最小ベースを指定）
-FROM ghcr.io/ublue-os/base-main:latest
-
-### [IM]MUTABLE /opt
-# Google ChromeやVSCodeなど /opt にインストールするアプリを使う場合はコメントを外す
-RUN rm /opt && mkdir /opt
+# Base Image（Fedora 44 公式 bootc イメージを使用）
+FROM quay.io/fedora/fedora-bootc:44
 
 ### MODIFICATIONS
 # system_files の配置と build.sh の実行
