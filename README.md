@@ -5,7 +5,7 @@
 ---
 
 ## 日本語
-
+まだ開発中です。近日公開予定。
 **NgeOS** は、`bootc` ベースのイミュータブルな OS 基盤と **COSMIC デスクトップ環境** を組み合わせたカスタム OS ビルド用スクリプト・ツール群です。
 日本語入力（Fcitx5 + Mozc）・日本語フォント（Noto Sans CJK JP）、Wine / Winetricks、ClamAV、Podman / Distrobox、Flathub に加え、日常操作やメンテナンスを支援する各種 GTK4 / libadwaita ユーティリティを備えています。
 
@@ -50,7 +50,7 @@
 ---
 
 ## English
-
+Still under development. Coming soon.
 **NgeOS** is a custom OS build script and utility suite combining a **`bootc`-based immutable system** with the **COSMIC desktop environment**.
 It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winetricks, ClamAV, Podman / Distrobox, Flathub, and a collection of GTK4 / libadwaita tools for daily tasks and system maintenance.
 
