@@ -541,13 +541,29 @@ Exec=/usr/local/bin/ngeos-first-boot
 Type=Application
 X-COSMIC-OnlyShowIn=COSMIC
 EOF
+# 12. 初回起動時にユーザーが未作成なら cosmic-initial-setup（OOBE）をログイン画面より先に起動
+cat << 'EOF' > /etc/systemd/system/ngeos-oobe.service
+[Unit]
+Description=NgeOS Out-Of-Box Experience (User Creation Setup)
+Before=greetd.service cosmic-greeter.service
+ConditionFirstBoot=yes
 
-# 12. COSMIC のログイン画面・Bluetooth・自動更新タイマー・グラフィカル起動を有効化
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cosmic-initial-setup --oem
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target
+EOF
+
+systemctl enable ngeos-oobe.service || true
 systemctl enable cosmic-greeter.service || systemctl enable greetd.service
 systemctl enable bluetooth.service || true
 systemctl enable bootc-fetch-apply-updates.timer || true
 systemctl set-default graphical.target
 
+# 12. COSMIC のログイン画面・Bluetooth・自動更新タイマー・グラフィカル起動を有効化
 # 13. 起動高速化とイメージの軽量化
 systemctl disable NetworkManager-wait-online.service || true
 rm -rf /usr/share/doc/* /usr/share/man/*
