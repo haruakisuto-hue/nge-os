@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NgeOS — Next-generation Immutable OS</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            accent: 'var(--accent-color)',
+            accentSoft: 'var(--accent-soft)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --accent-color: #2563EB;
+      --accent-soft: rgba(37, 99, 235, 0.14);
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+    .accent-bg {
+      background-color: var(--accent-color);
+    }
+    .accent-text {
+      color: var(--accent-color);
+    }
+    .accent-border {
+      border-color: var(--accent-color);
+    }
+    .accent-soft-bg {
+      background-color: var(--accent-soft);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0d1117] dark:text-slate-100 transition-colors duration-200 selection:bg-blue-500/30">
+
+  <!-- Toast Notification (for Copy / Theme actions, replacing alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-[#161b22]/95 px-4 py-3 text-sm font-medium shadow-xl backdrop-blur">
+    <span class="h-2.5 w-2.5 rounded-full accent-bg"></span>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <!-- Top GitHub-style Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-[#0d1117]/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <!-- Brand -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl accent-bg text-white font-extrabold text-lg shadow-sm">
+          N
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-lg tracking-tight">NgeOS</span>
+          <span class="rounded-full border border-slate-300 dark:border-slate-700 px-2 py-0.5 text-xs font-mono text-slate-600 dark:text-slate-400">
+            bootc + COSMIC
+          </span>
+        </div>
+      </a>
+
+      <!-- Nav Links (Desktop) -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="#features" class="hover:text-slate-950 dark:hover:text-white transition" data-i18n="nav_features">主な特徴</a>
+        <a href="#utilities" class="hover:text-slate-950 dark:hover:text-white transition" data-i18n="nav_utilities">専用ツール群</a>
+        <a href="#quickstart" class="hover:text-slate-950 dark:hover:text-white transition" data-i18n="nav_quickstart">導入・ビルド</a>
+        <a href="#disclaimer" class="hover:text-slate-950 dark:hover:text-white transition" data-i18n="nav_disclaimer">免責事項</a>
+      </nav>
+
+      <!-- Controls: Accent Color Swatches, Theme Toggle, Language Toggle, GitHub Link -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Accent Color Switcher (Echoes NgeOS Theme Manager) -->
+        <div class="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-[#161b22] px-2.5 py-1.5" title="NgeOS Theme Accent Color">
+          <button onclick="setAccent('#2563EB', 'NgeOS Blue')" class="h-4 w-4 rounded-full bg-[#2563EB] ring-offset-2 ring-offset-slate-900 hover:scale-110 transition" aria-label="NgeOS Blue"></button>
+          <button onclick="setAccent('#10B981', 'Emerald Green')" class="h-4 w-4 rounded-full bg-[#10B981] hover:scale-110 transition" aria-label="Emerald Green"></button>
+          <button onclick="setAccent('#F59E0B', 'Amber Gold')" class="h-4 w-4 rounded-full bg-[#F59E0B] hover:scale-110 transition" aria-label="Amber Gold"></button>
+          <button onclick="setAccent('#E11D48', 'Rose Crimson')" class="h-4 w-4 rounded-full bg-[#E11D48] hover:scale-110 transition" aria-label="Rose Crimson"></button>
+          <button onclick="setAccent('#8B5CF6', 'Cosmic Violet')" class="h-4 w-4 rounded-full bg-[#8B5CF6] hover:scale-110 transition" aria-label="Cosmic Violet"></button>
+          <button onclick="setAccent('#0D9488', 'Nordic Teal')" class="h-4 w-4 rounded-full bg-[#0D9488] hover:scale-110 transition" aria-label="Nordic Teal"></button>
+        </div>
+
+        <!-- Language Switcher (JP / EN) -->
+        <button id="lang-btn" onclick="toggleLanguage()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#161b22] px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          JP / EN
+        </button>
+
+        <!-- Dark/Light Mode Toggle -->
+        <button id="theme-btn" onclick="toggleDarkMode()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#161b22] p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Toggle Dark Mode">
+          <!-- Sun Icon -->
+          <svg id="icon-sun" class="h-4 w-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <!-- Moon Icon -->
+          <svg id="icon-moon" class="h-4 w-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+
+        <!-- GitHub Repo Button -->
+        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-900 dark:bg-[#21262d] px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white hover:opacity-90 transition">
+          <svg class="h-4 w-4 fill-current" viewBox="0 0 16 16">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="relative overflow-hidden border-b border-slate-200 dark:border-slate-800">
+    <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+        <!-- Left Content -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#161b22] px-3.5 py-1 text-xs font-medium">
+            <span class="h-2 w-2 rounded-full accent-bg animate-pulse"></span>
+            <span data-i18n="hero_badge">Immutable Linux • COSMIC Desktop • Bootable Containers</span>
+          </div>
+
+          <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl leading-tight">
+            <span class="block">NgeOS</span>
+            <span class="block accent-text mt-1 text-2xl sm:text-3xl lg:text-4xl font-bold" data-i18n="hero_subtitle">
+              次世代のイミュータブルOS — コマンド不要の快適さと圧倒的な堅牢性
+            </span>
+          </h1>
+
+          <p class="max-w-2xl text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed" data-i18n="hero_desc">
+            bootc による破壊されにくいイミュータブル基盤に、モダンな COSMIC デスクトップ環境、日本語入力（Mozc）・Noto フォント、Flathub、Debian コンテナ連携、Wine 互換環境、ClamAV セキュリティ、19種類以上の独自 GUI 管理ツールを統合した次世代デスクトップ OS です。
+          </p>
+
+          <!-- Mobile Accent Color Picker -->
+          <div class="flex sm:hidden items-center gap-2 pt-1">
+            <span class="text-xs text-slate-500 dark:text-slate-400">Accent:</span>
+            <button onclick="setAccent('#2563EB', 'NgeOS Blue')" class="h-5 w-5 rounded-full bg-[#2563EB]"></button>
+            <button onclick="setAccent('#10B981', 'Emerald Green')" class="h-5 w-5 rounded-full bg-[#10B981]"></button>
+            <button onclick="setAccent('#F59E0B', 'Amber Gold')" class="h-5 w-5 rounded-full bg-[#F59E0B]"></button>
+            <button onclick="setAccent('#E11D48', 'Rose Crimson')" class="h-5 w-5 rounded-full bg-[#E11D48]"></button>
+            <button onclick="setAccent('#8B5CF6', 'Cosmic Violet')" class="h-5 w-5 rounded-full bg-[#8B5CF6]"></button>
+            <button onclick="setAccent('#0D9488', 'Nordic Teal')" class="h-5 w-5 rounded-full bg-[#0D9488]"></button>
+          </div>
+
+          <!-- CTA Buttons -->
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a href="#quickstart" class="inline-flex items-center justify-center gap-2 rounded-xl accent-bg px-6 py-3 text-sm font-semibold text-white shadow-md hover:opacity-95 transition">
+              <span data-i18n="cta_quickstart">クイックスタート・ビルド方法</span>
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+              </svg>
+            </a>
+            <a href="#utilities" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#161b22] px-6 py-3 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              <span data-i18n="cta_utilities">独自 GUI ツールを見る (19+)</span>
+            </a>
+          </div>
+
+          <!-- GitHub Repo Meta Badges -->
+          <div class="flex flex-wrap items-center gap-4 pt-3 text-xs font-mono text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+              <span>bootc-fetch-apply-updates.timer</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-sky-500"></span>
+              <span>COSMIC Wayland Session</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+              <span>GTK4 / libadwaita Suite</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Visual Terminal / System Preview Card -->
+        <div class="lg:col-span-5">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161b22] shadow-xl overflow-hidden">
+            <!-- Window Header -->
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#0d1117] px-4 py-3">
+              <div class="flex items-center gap-2">
+                <span class="h-3 w-3 rounded-full bg-rose-500"></span>
+                <span class="h-3 w-3 rounded-full bg-amber-500"></span>
+                <span class="h-3 w-3 rounded-full bg-emerald-500"></span>
+                <span class="ml-2 font-mono text-xs text-slate-500 dark:text-slate-400">ngeos-doctor &amp; os-release</span>
+              </div>
+              <span class="rounded-md accent-soft-bg accent-text px-2 py-0.5 font-mono text-[11px] font-semibold">
+                IMMUTABLE
+              </span>
+            </div>
+
+            <!-- Terminal Body -->
+            <div class="p-5 font-mono text-xs sm:text-sm space-y-3 leading-relaxed">
+              <div>
+                <span class="text-emerald-600 dark:text-emerald-400">$</span>
+                <span class="text-slate-800 dark:text-slate-200"> cat /usr/lib/os-release | grep NAME</span>
+                <div class="mt-1 pl-3 text-slate-600 dark:text-slate-400">
+                  NAME="NgeOS"<br />
+                  PRETTY_NAME="NgeOS"
+                </div>
+              </div>
+
+              <div>
+                <span class="text-emerald-600 dark:text-emerald-400">$</span>
+                <span class="text-slate-800 dark:text-slate-200"> systemctl is-active podman.socket clamav-freshclam</span>
+                <div class="mt-1 pl-3 text-emerald-600 dark:text-emerald-400">
+                  active<br />
+                  active
+                </div>
+              </div>
+
+              <div>
+                <span class="text-emerald-600 dark:text-emerald-400">$</span>
+                <span class="text-slate-800 dark:text-slate-200"> ls /usr/local/bin/ngeos-*</span>
+                <div class="mt-1.5 grid grid-cols-2 gap-1.5 pl-3 text-[11px] text-slate-600 dark:text-slate-300">
+                  <span class="rounded bg-slate-100 dark:bg-[#0d1117] px-2 py-1">ngeos-center</span>
+                  <span class="rounded bg-slate-100 dark:bg-[#0d1117] px-2 py-1">ngeos-hub</span>
+                  <span class="rounded bg-slate-100 dark:bg-[#0d1117] px-2 py-1">ngeos-update-screen</span>
+                  <span class="rounded bg-slate-100 dark:bg-[#0d1117] px-2 py-1">ngeos-debian-store</span>
+                  <span class="rounded bg-slate-100 dark:bg-[#0d1117] px-2 py-1">ngeos-wine-manager</span>
+                  <span class="rounded bg-slate-100 dark:bg-[#0d1117] px-2 py-1">ngeos-theme-manager</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Core Highlights (6 Cards) -->
+  <section id="features" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <div class="max-w-3xl">
+      <h2 class="text-2xl sm:text-3xl font-bold tracking-tight" data-i18n="features_heading">
+        NgeOS の6つのコア設計
+      </h2>
+      <p class="mt-2 text-slate-600 dark:text-slate-400" data-i18n="features_sub">
+        初心者でもコマンドを意識せず安全に使え、開発者にはコンテナによる柔軟な環境を提供する設計です。
+      </p>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <!-- Card 1 -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161b22] p-6 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl accent-soft-bg accent-text font-bold text-lg">
+          🛡️
+        </div>
+        <h3 class="mt-4 text-lg font-bold" data-i18n="f1_title">圧倒的な堅牢性（イミュータブル構造）</h3>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed" data-i18n="f1_desc">
+          bootc によるイメージ管理を採用。通常の操作ではOS本体が破壊されにくく、問題が起きてもロールバックで安全に復旧できます。
+        </p>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161b22] p-6 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl accent-soft-bg accent-text font-bold text-lg">
+          🖥️
+        </div>
+        <h3 class="mt-4 text-lg font-bold" data-i18n="f2_title">COSMIC デスクトップ＆日本語完備</h3>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed" data-i18n="f2_desc">
+          次世代 Wayland 環境の COSMIC を採用。ja_JP ロケールでの Fcitx5 + Mozc 自動起動や Noto Sans CJK JP フォントを標準搭載しています。
+        </p>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161b22] p-6 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl accent-soft-bg accent-text font-bold text-lg">
+          📦
+        </div>
+        <h3 class="mt-4 text-lg font-bold" data-i18n="f3_title">コマンド不要のアプリ導入</h3>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed" data-i18n="f3_desc">
+          フィルター解除済みの Flathub（COSMIC ストア）に加え、Synaptic GUI による Debian アプリストアや .deb のダブルクリック導入に対応。
+        </p>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161b22] p-6 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl accent-soft-bg accent-text font-bold text-lg">
+          🎮
+        </div>
+        <h3 class="mt-4 text-lg font-bold" data-i18n="f4_title">Windows .exe & ゲーム対応</h3>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed" data-i18n="f4_desc">
+          日本語フォント置換済みの Wine / Winetricks とプレフィックス管理ツールを標準装備。さらにストアの Steam で Windows ゲームも楽しめます。
+        </p>
+      </div>
+
+      <!-- Card 5 -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161b22] p-6 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl accent-soft-bg accent-text font-bold text-lg">
+          🐳
+        </div>
+        <h3 class="mt-4 text-lg font-bold" data-i18n="f5_title">コンテナ開発＆カスタムOS作成</h3>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed" data-i18n="f5_desc">
+          Podman（Docker互換）と Distrobox を標準統合。Ubuntu / Fedora / Arch などの開発環境を隔離コンテナ上で即座に構築できます。
+        </p>
+      </div>
+
+      <!-- Card 6 -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161b22] p-6 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl accent-soft-bg accent-text font-bold text-lg">
+          🔍
+        </div>
+        <h3 class="mt-4 text-lg font-bold" data-i18n="f6_title">ClamAV ウイルス対策＆定期スキャン</h3>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed" data-i18n="f6_desc">
+          clamav-freshclam による定義自動更新と、ダウンロード領域のワンクリック検査・毎日の定期スキャンタイマーを組み込んでいます。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Built-in NgeOS Utility Suite (Filterable & Searchable) -->
+  <section id="utilities" class="border-t border-b border-slate-200 dark:border-slate-800 bg-slate-100/60 dark:bg-[#161b22]/50 py-16 sm:py-20">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight" data-i18n="utils_heading">
+            NgeOS 専用 GUI ユーティリティ群
+          </h2>
+          <p class="mt-2 text-slate-600 dark:text-slate-400" data-i18n="utils_sub">
+            GTK4 / libadwaita で構築された専用ツール群。カードをクリックすると起動コマンドをコピーできます。
+          </p>
+        </div>
+
+        <!-- Search Box -->
+        <div class="w-full md:w-72">
+          <input
+            id="util-search"
+            type="text"
+            oninput="renderUtilities()"
+            placeholder="ツール名・コマンドで検索..."
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0d1117] px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="category-filters" class="mt-6 flex flex-wrap gap-2">
+        <button onclick="setCategory('all')" data-cat="all" class="cat-btn rounded-full px-4 py-1.5 text-xs font-semibold accent-bg text-white transition">
+          すべて (19)
+        </button>
+        <button onclick="setCategory('system')" data-cat="system" class="cat-btn rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0d1117] px-4 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          システム &amp; 更新
+        </button>
+        <button onclick="setCategory('apps')" data-cat="apps" class="cat-btn rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0d1117] px-4 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          アプリ &amp; Windows
+        </button>
+        <button onclick="setCategory('diagnostics')" data-cat="diagnostics" class="cat-btn rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0d1117] px-4 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          診断 &amp; ハードウェア寿命
+        </button>
+        <button onclick="setCategory('desktop')" data-cat="desktop" class="cat-btn rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0d1117] px-4 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          デスクトップ &amp; 生産性
+        </button>
+      </div>
+
+      <!-- Utilities Grid -->
+      <div id="utilities-grid" class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- Populated dynamically by JavaScript -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Installation / GitHub Pages Quick Start -->
+  <section id="quickstart" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <div class="max-w-3xl">
+      <h2 class="text-2xl sm:text-3xl font-bold tracking-tight" data-i18n="qs_heading">
+        クイックスタート &amp; GitHub Pages 公開
+      </h2>
+      <p class="mt-2 text-slate-600 dark:text-slate-400" data-i18n="qs_sub">
+        Containerfile での OS イメージビルド、既存 bootc 環境からの切り替え、および GitHub Pages での公開手順です。
+      </p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mt-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161b22] overflow-hidden shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#0d1117] px-4 py-2.5">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchTab('build')" id="tab-build" class="tab-btn rounded-lg accent-bg px-3 py-1.5 text-xs font-semibold text-white">
+            1. Containerfile Build
+          </button>
+          <button onclick="switchTab('switch')" id="tab-switch" class="tab-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800">
+            2. bootc Switch &amp; Upgrade
+          </button>
+          <button onclick="switchTab('ghpages')" id="tab-ghpages" class="tab-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800">
+            3. GitHub Pages Deploy
+          </button>
+        </div>
+
+        <button onclick="copyActiveSnippet()" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#161b22] px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+          </svg>
+          <span data-i18n="btn_copy">コピー</span>
+        </button>
+      </div>
+
+      <div class="p-5">
+        <pre id="snippet-display" class="overflow-x-auto font-mono text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Disclaimer Section -->
+  <section id="disclaimer" class="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+    <div class="rounded-2xl border border-amber-300/70 dark:border-amber-700/50 bg-amber-50/70 dark:bg-amber-950/20 p-6 sm:p-8">
+      <div class="flex items-start gap-3">
+        <span class="text-xl">⚠️</span>
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-amber-900 dark:text-amber-300" data-i18n="disc_title">
+            免責事項 / Disclaimer
+          </h3>
+          <p class="mt-2 text-sm text-amber-900/90 dark:text-amber-200/80 leading-relaxed" data-i18n="disc_body">
+            debファイルや外部パッケージなどをインストールした場合のデータの損害については一切責任を問いません。また、OSやアプリのアップデート時の不具合についても一切責任を取りません。実行ファイル（.exe）を開く際は事前に ClamAV スキャン機能をご活用ください。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d1117] py-10">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:px-6 lg:px-8">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-800 dark:text-slate-200">NgeOS Project</span>
+        <span>•</span>
+        <span>Built with bootc, COSMIC Desktop &amp; GTK4/libadwaita</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="#features" class="hover:underline" data-i18n="nav_features">主な特徴</a>
+        <a href="#utilities" class="hover:underline" data-i18n="nav_utilities">専用ツール群</a>
+        <a href="#quickstart" class="hover:underline" data-i18n="nav_quickstart">導入・ビルド</a>
+        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="hover:underline">GitHub Pages</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Script -->
+  <script>
+    // Current UI state
+    let currentLang = 'ja';
+    let currentCategory = 'all';
+    let activeTab = 'build';
+
+    // Complete list of 19 NgeOS utilities from the build script
+    const utilitiesData = [
+      {
+        cmd: '/usr/local/bin/ngeos-center',
+        name_ja: 'NgeOS ガイド & コントロール',
+        name_en: 'NgeOS Control & Guide',
+        cat: 'system',
+        desc_ja: '初回ウェルカム画面・ストア起動・ClamAVスキャン・基本ガイド・免責事項をまとめた統合窓口。',
+        desc_en: 'First-boot welcome screen, quick store launchers, ClamAV scan, and essential OS guide.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-hub',
+        name_ja: 'NgeOS 統合ランチャー',
+        name_en: 'NgeOS All-in-One Hub',
+        cat: 'system',
+        desc_ja: 'NgeOS に搭載された全専用ユーティリティを1つの画面から素早く起動できる総合ランチャー。',
+        desc_en: 'Launch every built-in NgeOS utility from a single unified control hub.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-center-pro',
+        name_ja: 'NgeOS 統合ハブ Pro',
+        name_en: 'NgeOS Control Hub Pro',
+        cat: 'system',
+        desc_ja: 'システム更新・Wine管理・診断・コンテナ作成ツールへワンクリックでアクセスする拡張ハブ。',
+        desc_en: 'Extended management hub for system updates, Wine prefixes, diagnostics, and containers.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-update-screen',
+        name_ja: 'NgeOS アップデート画面',
+        name_en: 'NgeOS Update Screen',
+        cat: 'system',
+        desc_ja: 'bootc OSイメージ・Flatpak・Debianコンテナ・ClamAV定義を進捗バーとログ付きで一括更新。',
+        desc_en: 'Visual updater with progress bar and logs for bootc, Flatpak, Debian container, and ClamAV.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-system-manager',
+        name_ja: 'NgeOS システム更新 & 状態管理',
+        name_en: 'System & bootc Manager',
+        cat: 'system',
+        desc_ja: 'bootc status 確認、bootc upgrade 実行、ロールバック手順確認、Flatpak 一括更新を提供。',
+        desc_en: 'Check bootc status, stage system upgrades, inspect rollback instructions, and update Flatpaks.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-debian-store',
+        name_ja: 'Debian アプリストア (Synaptic)',
+        name_en: 'Debian App Store (Synaptic)',
+        cat: 'apps',
+        desc_ja: 'Distrobox (ngeos-deb) 上で Synaptic を起動し、導入したアプリを自動でデスクトップメニューへ登録。',
+        desc_en: 'Browse and install Debian apt apps via Synaptic GUI with automatic desktop launcher export.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-deb-installer',
+        name_ja: 'NgeOS DEB インストーラー',
+        name_en: 'NgeOS DEB Package Installer',
+        cat: 'apps',
+        desc_ja: 'ダウンロードした .deb ファイルをダブルクリックするだけで隔離コンテナへ導入＆メニュー登録。',
+        desc_en: 'Double-click .deb packages to automatically install inside ngeos-deb and export icons.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-wine-manager',
+        name_ja: 'NgeOS Wine プレフィックス管理',
+        name_en: 'NgeOS Wine Prefix Manager',
+        cat: 'apps',
+        desc_ja: '用途別の Wine プレフィックス作成・winecfg・winetricks・tar.zst バックアップを GUI で管理。',
+        desc_en: 'Create isolated Wine prefixes, launch winecfg/winetricks, and back up with tar.zst.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-dev-kit',
+        name_ja: 'NgeOS 開発環境セットアップ',
+        name_en: 'NgeOS Dev Environment Kit',
+        cat: 'apps',
+        desc_ja: 'Python/Node/Buildツール入り開発コンテナ (ngeos-dev) 作成、VS Code 導入、Git 設定を支援。',
+        desc_en: 'Set up ngeos-dev container, install VS Code via Flatpak, and configure Git credentials.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-box-setup',
+        name_ja: 'NgeOS コンテナ環境作成',
+        name_en: 'NgeOS Distrobox Presets',
+        cat: 'apps',
+        desc_ja: 'Ubuntu LTS / Fedora / Arch Linux の Distrobox 環境を対話形式で即座に作成・一覧表示。',
+        desc_en: 'Quickly spin up Ubuntu, Fedora, or Arch Linux Distrobox environments.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-disk-health',
+        name_ja: 'NgeOS ディスク寿命・健康診断',
+        name_en: 'Disk Health & Lifespan',
+        cat: 'diagnostics',
+        desc_ja: 'smartctl と nvme-cli を使い、SSD/HDD の寿命指標・温度・書き込み量・空き容量を診断。',
+        desc_en: 'Inspect SSD/HDD SMART health, NVMe wear level, temperature, and filesystem usage.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-battery-health',
+        name_ja: 'NgeOS バッテリー寿命・健康診断',
+        name_en: 'Battery Health & Lifespan',
+        cat: 'diagnostics',
+        desc_ja: '設計容量と満充電容量の比率からバッテリー健康度（寿命目安）やサイクル数、UPower詳細を表示。',
+        desc_en: 'Calculate estimated battery health %, cycle count, and full UPower diagnostics.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-doctor',
+        name_ja: 'NgeOS システム診断',
+        name_en: 'NgeOS System Doctor',
+        cat: 'diagnostics',
+        desc_ja: 'OS情報・メモリ・ディスク容量・ネット疎通・Podman/ClamAV/Distrobox の稼働状態を一括診断。',
+        desc_en: 'Run an all-in-one diagnostic report for kernel, RAM, storage, network, and services.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-net-check',
+        name_ja: 'NgeOS ネットワーク診断',
+        name_en: 'NgeOS Network Check',
+        cat: 'diagnostics',
+        desc_ja: 'IPアドレス・ルート・DNS設定・Ping疎通・NetworkManager の接続状態を分かりやすく表示。',
+        desc_en: 'Inspect IP addresses, default routes, DNS status, ping latency, and NetworkManager.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-theme-manager',
+        name_ja: 'NgeOS テーマカラー設定',
+        name_en: 'Theme & Accent Color Settings',
+        cat: 'desktop',
+        desc_ja: 'ダーク/ライト基調と6種のプリセット・カスタムHEXカラーを GTK4 および COSMIC 設定へ反映。',
+        desc_en: 'Switch dark/light mode and apply preset or custom HEX accent colors across GTK & COSMIC.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-equalizer',
+        name_ja: 'NgeOS オーディオイコライザー',
+        name_en: 'NgeOS Audio Equalizer',
+        cat: 'desktop',
+        desc_ja: 'Flat / Bass / Vocal / Cinema プリセット、周波数帯域別の dB 調整、EasyEffects 連携を搭載。',
+        desc_en: 'Adjust sound presets, 5-band dB sliders, and launch EasyEffects.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-capture',
+        name_ja: 'NgeOS スクリーンショット & 録画',
+        name_en: 'Screen Capture & Recording',
+        cat: 'desktop',
+        desc_ja: 'grim / slurp / wl-clipboard / wf-recorder を用いた全画面・範囲キャプチャと画面録画。',
+        desc_en: 'Full-screen and region screenshots with clipboard copy plus Wayland screen recording.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-clipboard',
+        name_ja: 'NgeOS クリップボード履歴',
+        name_en: 'NgeOS Clipboard History',
+        cat: 'desktop',
+        desc_ja: 'コピーしたテキスト履歴を自動保存し、リストからワンクリックで再コピーできる常駐型履歴ツール。',
+        desc_en: 'Automatically record copied text entries and re-copy any item with one click.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-nightlight',
+        name_ja: 'NgeOS ナイトライト & 色温度',
+        name_en: 'Night Light & Color Temp',
+        cat: 'desktop',
+        desc_ja: 'wlsunset により昼光 (6500K) から深夜向け暖色 (3200K / 2000K-6500K) まで色温度を調整。',
+        desc_en: 'Reduce eye strain at night with Kelvin color temperature presets and custom slider.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-cleaner',
+        name_ja: 'NgeOS キャッシュ掃除',
+        name_en: 'NgeOS Cache & Cleanup',
+        cat: 'desktop',
+        desc_ja: 'ユーザーキャッシュ容量の確認、サムネイル掃除、未使用 Flatpak ランタイムの整理を安全に実行。',
+        desc_en: 'Check ~/.cache usage, clear old thumbnails, and prune unused Flatpak runtimes.'
+      },
+      {
+        cmd: '/usr/local/bin/ngeos-window-helper',
+        name_ja: 'NgeOS 作業セット & ディスプレイ確認',
+        name_en: 'Workspaces & Display Helper',
+        cat: 'desktop',
+        desc_ja: 'エディタ＋端末の作業セット一括起動や Wayland / DRM ディスプレイ接続状態の確認を支援。',
+        desc_en: 'Launch common editor + terminal worksets and inspect Wayland/DRM display connectors.'
+      }
+    ];
+
+    const snippets = {
+      build: `# Containerfile example for building NgeOS image
+FROM quay.io/fedora/fedora-bootc:41
+
+# Copy the NgeOS setup script and run it during image build
+COPY build-ngeos.sh /tmp/build-ngeos.sh
+RUN chmod +x /tmp/build-ngeos.sh && /tmp/build-ngeos.sh && rm -f /tmp/build-ngeos.sh
+
+# Build with Podman
+# podman build -t ghcr.io/<your-github-username>/ngeos:latest .`,
+      switch: `# Switch an existing bootc-compatible system to NgeOS
+sudo bootc switch ghcr.io/<your-github-username>/ngeos:latest
+
+# Upgrade to the latest NgeOS image later (or use ngeos-update-screen GUI)
+sudo bootc upgrade
+
+# Rollback to the previous deployment if ever needed
+sudo bootc rollback`,
+      ghpages: `# Host this official website on GitHub Pages:
+# 1. Create a GitHub repository (e.g., ngeos-site or ngeos)
+# 2. Place this file as index.html in the root (or /docs folder)
+# 3. Go to Repository -> Settings -> Pages
+# 4. Under "Build and deployment", select:
+#    Source: Deploy from a branch
+#    Branch: main / (root)
+# 5. Your site will be live at:
+#    https://<your-github-username>.github.io/<repo-name>/`
+    };
+
+    const i18n = {
+      ja: {
+        nav_features: '主な特徴',
+        nav_utilities: '専用ツール群',
+        nav_quickstart: '導入・ビルド',
+        nav_disclaimer: '免責事項',
+        hero_badge: 'イミュータブル Linux • COSMIC デスクトップ • Bootable Containers',
+        hero_subtitle: '次世代のイミュータブルOS — コマンド不要の快適さと圧倒的な堅牢性',
+        hero_desc: 'bootc による破壊されにくいイミュータブル基盤に、モダンな COSMIC デスクトップ環境、日本語入力（Mozc）・Noto フォント、Flathub、Debian コンテナ連携、Wine 互換環境、ClamAV セキュリティ、20種類以上の独自 GUI 管理ツールを統合した次世代デスクトップ OS です。',
+        cta_quickstart: 'クイックスタート・ビルド方法',
+        cta_utilities: '独自 GUI ツールを見る (21)',
+        features_heading: 'NgeOS の6つのコア設計',
+        features_sub: '初心者でもコマンドを意識せず安全に使え、開発者にはコンテナによる柔軟な環境を提供する設計です。',
+        f1_title: '圧倒的な堅牢性（イミュータブル構造）',
+        f1_desc: 'bootc によるイメージ管理を採用。通常の操作ではOS本体が破壊されにくく、問題が起きてもロールバックで安全に復旧できます。',
+        f2_title: 'COSMIC デスクトップ＆日本語完備',
+        f2_desc: '次世代 Wayland 環境の COSMIC を採用。ja_JP ロケールでの Fcitx5 + Mozc 自動起動や Noto Sans CJK JP フォントを標準搭載しています。',
+        f3_title: 'コマンド不要のアプリ導入',
+        f3_desc: 'フィルター解除済みの Flathub（COSMIC ストア）に加え、Synaptic GUI による Debian アプリストアや .deb のダブルクリック導入に対応。',
+        f4_title: 'Windows .exe & ゲーム対応',
+        f4_desc: '日本語フォント置換済みの Wine / Winetricks とプレフィックス管理ツールを標準装備。さらにストアの Steam で Windows ゲームも楽しめます。',
+        f5_title: 'コンテナ開発＆カスタムOS作成',
+        f5_desc: 'Podman（Docker互換）と Distrobox を標準統合。Ubuntu / Fedora / Arch などの開発環境を隔離コンテナ上で即座に構築できます。',
+        f6_title: 'ClamAV ウイルス対策＆定期スキャン',
+        f6_desc: 'clamav-freshclam による定義自動更新と、ダウンロード領域のワンクリック検査・毎日の定期スキャンタイマーを組み込んでいます。',
+        utils_heading: 'NgeOS 専用 GUI ユーティリティ群',
+        utils_sub: 'GTK4 / libadwaita で構築された専用ツール群。カードをクリックすると起動コマンドをコピーできます。',
+        qs_heading: 'クイックスタート & GitHub Pages 公開',
+        qs_sub: 'Containerfile での OS イメージビルド、既存 bootc 環境からの切り替え、および GitHub Pages での公開手順です。',
+        btn_copy: 'コピー',
+        disc_title: '免責事項 / Disclaimer',
+        disc_body: 'debファイルや外部パッケージなどをインストールした場合のデータの損害については一切責任を問いません。また、OSやアプリのアップデート時の不具合についても一切責任を取りません。実行ファイル（.exe）を開く際は事前に ClamAV スキャン機能をご活用ください。'
+      },
+      en: {
+        nav_features: 'Features',
+        nav_utilities: 'NgeOS Utilities',
+        nav_quickstart: 'Quick Start',
+        nav_disclaimer: 'Disclaimer',
+        hero_badge: 'Immutable Linux • COSMIC Desktop • Bootable Containers',
+        hero_subtitle: 'Next-generation Immutable OS — Command-free simplicity & rock-solid reliability',
+        hero_desc: 'Built on an unbreakable bootc immutable foundation paired with the modern COSMIC Desktop, out-of-the-box Japanese input (Mozc) & Noto fonts, unfiltered Flathub, Debian container apps, Wine compatibility, ClamAV security, and 21 dedicated GTK4/libadwaita utilities.',
+        cta_quickstart: 'Quick Start & Build Guide',
+        cta_utilities: 'Explore Built-in Utilities (21)',
+        features_heading: '6 Core Pillars of NgeOS',
+        features_sub: 'Designed so everyday users never need terminal commands while developers get full container-based power.',
+        f1_title: 'Rock-Solid Immutable Design',
+        f1_desc: 'Powered by bootc image deployments. The core OS cannot be accidentally broken during daily use and supports instant rollback.',
+        f2_title: 'COSMIC Desktop & Japanese Ready',
+        f2_desc: 'Modern Wayland-native COSMIC environment with automatic Fcitx5 + Mozc activation for ja_JP and Noto Sans CJK JP fonts.',
+        f3_title: 'App Ecosystem Without Commands',
+        f3_desc: 'Includes unfiltered Flathub in COSMIC Store, a Synaptic-backed Debian App Store, and double-click .deb package installation.',
+        f4_title: 'Windows .exe & Gaming Ready',
+        f4_desc: 'Preconfigured Wine/Winetricks with Japanese font replacements, multi-prefix GUI manager, and Steam support for Windows games.',
+        f5_title: 'Container & OS Development',
+        f5_desc: 'Ships with Docker-compatible Podman, Distrobox presets (Ubuntu, Fedora, Arch), and Git for isolated dev workflows.',
+        f6_title: 'Built-in ClamAV Antivirus',
+        f6_desc: 'Includes automatic signature updates via clamav-freshclam, one-click Downloads scanning, and daily scheduled checks.',
+        utils_heading: 'Built-in NgeOS Utility Suite',
+        utils_sub: 'Dedicated GTK4 / libadwaita tools included in NgeOS. Click any card to copy its executable path.',
+        qs_heading: 'Quick Start & GitHub Pages Hosting',
+        qs_sub: 'Build your NgeOS image via Containerfile, switch an existing bootc system, or deploy this page to GitHub Pages.',
+        btn_copy: 'Copy',
+        disc_title: 'Disclaimer / 免責事項',
+        disc_body: 'We assume no responsibility for any data loss or damage resulting from installing .deb files or external packages, nor for any issues caused during system or application updates. Always scan downloaded .exe files with ClamAV before running.'
+      }
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    function copyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(currentLang === 'ja' ? `コピーしました: ${text.split('\n')[0]}` : `Copied: ${text.split('\n')[0]}`);
+      } catch (e) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function setAccent(hex, name) {
+      document.documentElement.style.setProperty('--accent-color', hex);
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      document.documentElement.style.setProperty('--accent-soft', `rgba(${r}, ${g}, ${b}, 0.14)`);
+      showToast(currentLang === 'ja' ? `テーマカラー変更: ${name}` : `Accent Color: ${name}`);
+    }
+
+    function toggleDarkMode() {
+      document.documentElement.classList.toggle('dark');
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'ja' ? 'en' : 'ja';
+      document.documentElement.lang = currentLang;
+      const dict = i18n[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.getElementById('util-search').placeholder =
+        currentLang === 'ja' ? 'ツール名・コマンドで検索...' : 'Search by tool name or command...';
+
+      // Update category labels
+      const catLabels = currentLang === 'ja'
+        ? { all: 'すべて (21)', system: 'システム & 更新', apps: 'アプリ & Windows', diagnostics: '診断 & ハードウェア寿命', desktop: 'デスクトップ & 生産性' }
+        : { all: 'All (21)', system: 'System & Updates', apps: 'Apps & Windows', diagnostics: 'Diagnostics & Hardware', desktop: 'Desktop & Productivity' };
+
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const c = btn.getAttribute('data-cat');
+        if (catLabels[c]) btn.textContent = catLabels[c];
+      });
+
+      renderUtilities();
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const isMatch = btn.getAttribute('data-cat') === cat;
+        if (isMatch) {
+          btn.className = 'cat-btn rounded-full px-4 py-1.5 text-xs font-semibold accent-bg text-white transition';
+        } else {
+          btn.className = 'cat-btn rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0d1117] px-4 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        }
+      });
+      renderUtilities();
+    }
+
+    function renderUtilities() {
+      const grid = document.getElementById('utilities-grid');
+      const query = (document.getElementById('util-search').value || '').toLowerCase().trim();
+
+      const filtered = utilitiesData.filter(item => {
+        const catOk = currentCategory === 'all' || item.cat === currentCategory;
+        if (!catOk) return false;
+        if (!query) return true;
+        return (
+          item.cmd.toLowerCase().includes(query) ||
+          item.name_ja.toLowerCase().includes(query) ||
+          item.name_en.toLowerCase().includes(query) ||
+          item.desc_ja.toLowerCase().includes(query) ||
+          item.desc_en.toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d1117] p-8 text-center text-sm text-slate-500">${
+          currentLang === 'ja' ? '一致するツールが見つかりませんでした。' : 'No matching utilities found.'
+        }</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const title = currentLang === 'ja' ? item.name_ja : item.name_en;
+        const desc = currentLang === 'ja' ? item.desc_ja : item.desc_en;
+        const shortCmd = item.cmd.split('/').pop();
+        return `
+          <button onclick="copyText('${item.cmd}')" class="text-left group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d1117] p-5 shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-md accent-soft-bg accent-text px-2 py-0.5 font-mono text-xs font-semibold">
+                  ${shortCmd}
+                </span>
+                <span class="font-mono text-[11px] text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 transition">
+                  ${currentLang === 'ja' ? 'クリックでコピー' : 'Click to copy'}
+                </span>
+              </div>
+              <h3 class="mt-3 text-base font-bold text-slate-900 dark:text-slate-100">
+                ${title}
+              </h3>
+              <p class="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                ${desc}
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 font-mono text-[11px] text-slate-500 truncate">
+              ${item.cmd}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tabKey) {
+      activeTab = tabKey;
+      ['build', 'switch', 'ghpages'].forEach(k => {
+        const btn = document.getElementById(`tab-${k}`);
+        if (k === tabKey) {
+          btn.className = 'tab-btn rounded-lg accent-bg px-3 py-1.5 text-xs font-semibold text-white';
+        } else {
+          btn.className = 'tab-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800';
+        }
+      });
+      document.getElementById('snippet-display').textContent = snippets[tabKey];
+    }
+
+    function copyActiveSnippet() {
+      copyText(snippets[activeTab]);
+    }
+
+    // Initialize page
+    window.addEventListener('DOMContentLoaded', () => {
+      renderUtilities();
+      switchTab('build');
+    });
+  </script>
+</body>
+</html>
