@@ -58,7 +58,7 @@ jobs:
           sudo podman pull "${IMAGE_URI}"
           sudo podman pull "${BIB_IMAGE}"
 
-          # 2. 出力ディレクトリ作成と bootc-image-builder の直接実行
+          # 2. 出力ディレクトリ作成と bootc-image-builder の直接実行（--rootfs ext4 指定済み）
           mkdir -p ./output
           sudo podman run --rm --privileged \
             --security-opt label=type:unconfined_t \
@@ -69,6 +69,7 @@ jobs:
             build --output /output \
             --chown "$(id -u):$(id -g)" \
             --use-librepo=True \
+            --rootfs ext4 \
             --type "${{ matrix.disk-type }}" \
             "${IMAGE_URI}"
 
