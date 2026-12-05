@@ -5,8 +5,17 @@
 ---
 
 ## 日本語
+本OSにはAIのコードが一部含まれています。
 まだ開発中です。近日公開予定。
-**NgeOS** は、`bootc` ベースのイミュータブルな OS 基盤と **COSMIC デスクトップ環境** を組み合わせたカスタム OS ビルド用スクリプト・ツール群です。
+Nvidia製gpuでは動作しません。ご了承ください。
+インストーラーにはlive環境は搭載されていません。
+まだベータ版ですので常用機には向きません。
+Next 
+**NgeOS** は、`bootc` ベースのイミュータブルな OS 基盤と **COSMIC デスクトップ環境** を組み合わせたカスタム OSです。
+**n**ext-**ge**nerationの略です。
+Linuxというと使いたくなくなってしまうような人でも簡単に使えるOSをつくりたいというコンセプトです。
+
+Ngeの略としては
 日本語入力（Fcitx5 + Mozc）・日本語フォント（Noto Sans CJK JP）、Wine / Winetricks、ClamAV、Podman / Distrobox、Flathub に加え、日常操作やメンテナンスを支援する各種 GTK4 / libadwaita ユーティリティを備えています。
 
 ### 主な特徴
@@ -50,7 +59,10 @@
 ---
 
 ## English
-Still under development. Coming soon.
+This OS contains some AI-generated code. 
+Still under development. Coming soon.Please note that this does not work on NVIDIA GPUs.
+The installer does not include a live environment.
+NgeOS (short for **N**ext-**GE**neration OS) is a custom, bootc-based immutable operating system featuring the COSMIC desktop environment.
 **NgeOS** is a custom OS build script and utility suite combining a **`bootc`-based immutable system** with the **COSMIC desktop environment**.
 It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winetricks, ClamAV, Podman / Distrobox, Flathub, and a collection of GTK4 / libadwaita tools for daily tasks and system maintenance.
 
