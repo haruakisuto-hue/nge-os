@@ -14,6 +14,11 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     cp -r /ctx/system_files/* / 2>/dev/null || true && \
     /ctx/build.sh
+RUN dnf install -y \
+    glibc-langpack-ja \
+    google-noto-sans-cjk-fonts \
+    fcitx5-mozc \
+    && dnf clean all
 
 ### LINTING
 # Verify final image and contents are correct.
