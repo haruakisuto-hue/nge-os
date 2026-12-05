@@ -3222,3 +3222,806 @@ for path in glob.glob("/usr/local/bin/ngeos-*"):
     except Exception:
         pass
 PYEOF
+
+# ==============================================================================
+# インストーラー修正：UEFI GRUB書き込み・600MB EFI対応・日英ロケール同期
+# ==============================================================================
+
+sed -i '/^override_install_langs/d' /etc/dnf/dnf.conf 2>/dev/null || true
+dnf5 install -y \
+    glibc-langpack-en \
+    glibc-langpack-ja \
+    glibc-common \
+    grub2-efi-x64 \
+    grub2-efi-x64-modules \
+    shim-x64 \
+    efibootmgr
+systemctl enable systemd-localed.service || true
+
+cat << 'EOF' > /usr/local/bin/ngeos-installer
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET_DISK="${1:-}"
+EFI_PART="${2:-}"
+LOCALE_CHOICE="${3:-en_US.UTF-8}"
+
+if [ -z "$TARGET_DISK" ] || [ -z "$EFI_PART" ]; then
+    echo "Usage: ngeos-installer <target-disk> <600mb-efi-partition> [en_US.UTF-8|ja_JP.UTF-8]"
+    echo "Example: ngeos-installer /dev/nvme0n1 /dev/nvme0n1p1 ja_JP.UTF-8"
+    exit 1
+fi
+
+if [ ! -d /sys/firmware/efi ]; then
+    echo "ERROR: System is not booted in UEFI mode (/sys/firmware/efi missing)."
+    exit 1
+fi
+
+FSTYPE_EFI=$(blkid -o value -s TYPE "$EFI_PART" 2>/dev/null || true)
+if [ "$FSTYPE_EFI" != "vfat" ]; then
+    echo "Formatting $EFI_PART as FAT32 (vfat) for 600MB EFI System Partition..."
+    mkfs.vfat -F 32 "$EFI_PART"
+fi
+
+mkdir -p /mnt/ngeos-install/boot/efi
+mountpoint -q /mnt/ngeos-install/boot/efi || mount "$EFI_PART" /mnt/ngeos-install/boot/efi
+
+BOOTC_ARGS=(install to-disk --filesystem ext4 --bootloader grub)
+if ! efibootmgr >/dev/null 2>&1; then
+    BOOTC_ARGS+=(--no-nvram)
+fi
+BOOTC_ARGS+=("$TARGET_DISK")
+
+echo "Running: bootc ${BOOTC_ARGS[*]}"
+bootc "${BOOTC_ARGS[@]}"
+
+mkdir -p /mnt/ngeos-install/etc
+if [ "$LOCALE_CHOICE" = "ja_JP.UTF-8" ]; then
+    printf 'LANG=ja_JP.UTF-8\nLC_MESSAGES=ja_JP.UTF-8\nLANGUAGE=ja_JP:ja\n' > /mnt/ngeos-install/etc/locale.conf
+else
+    printf 'LANG=en_US.UTF-8\nLC_MESSAGES=en_US.UTF-8\n' > /mnt/ngeos-install/etc/locale.conf
+fi
+
+echo "NgeOS installation completed on $TARGET_DISK (EFI: $EFI_PART, Locale: $LOCALE_CHOICE)."
+EOF
+chmod +x /usr/local/bin/ngeos-installer
+# ==============================================================================
+# OOBE 言語選択（英語 / 日本語）→ /etc/locale.conf & COSMIC セッション反映
+# ==============================================================================
+
+cat << 'EOF' > /usr/local/bin/ngeos-oobe-locale
+#!/usr/bin/env bash
+set -euo pipefail
+
+CHOSEN_LOCALE=""
+
+# 1. GUI（GTK4/PyGObject）が使える場合は言語選択ダイアログを表示
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && python3 - << 'PYCHECK' 2>/dev/null
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+PYCHECK
+then
+    CHOSEN_LOCALE=$(python3 - << 'PYDIALOG'
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio
+
+class LangDialogApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.ngeos.OobeLocale", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.selected = "en_US.UTF-8"
+
+    def do_activate(self):
+        win = Adw.ApplicationWindow(application=self)
+        win.set_title("NgeOS Language / 言語選択")
+        win.set_default_size(460, 260)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        box.set_margin_top(24)
+        box.set_margin_bottom(24)
+        box.set_margin_start(24)
+        box.set_margin_end(24)
+        win.set_content(box)
+
+        lbl_title = Gtk.Label(label="Choose Language / 言語を選択してください")
+        lbl_title.add_css_class("title-2")
+        box.append(lbl_title)
+
+        lbl_sub = Gtk.Label(label="Applied to /etc/locale.conf, COSMIC session, and NgeOS apps.\n/etc/locale.conf・COSMIC・独自アプリに反映されます。")
+        lbl_sub.set_justify(Gtk.Justification.CENTER)
+        box.append(lbl_sub)
+
+        btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+        btn_box.set_halign(Gtk.Align.CENTER)
+        box.append(btn_box)
+
+        btn_en = Gtk.Button(label="English (en_US.UTF-8)")
+        btn_en.add_css_class("pill")
+        def pick_en(_b):
+            self.selected = "en_US.UTF-8"
+            win.close()
+        btn_en.connect("clicked", pick_en)
+        btn_box.append(btn_en)
+
+        btn_ja = Gtk.Button(label="日本語 (ja_JP.UTF-8)")
+        btn_ja.add_css_class("suggested-action")
+        btn_ja.add_css_class("pill")
+        def pick_ja(_b):
+            self.selected = "ja_JP.UTF-8"
+            win.close()
+        btn_ja.connect("clicked", pick_ja)
+        btn_box.append(btn_ja)
+
+        win.present()
+
+app = LangDialogApp()
+app.run(None)
+print(app.selected)
+PYDIALOG
+)
+fi
+
+# 2. GUI が使えない環境（コンソール/OEM前段など）ではテキスト選択にフォールバック
+if [ -z "$CHOSEN_LOCALE" ]; then
+    echo "Select system language / 言語を選択してください:"
+    echo "  1) English (en_US.UTF-8)"
+    echo "  2) 日本語 (ja_JP.UTF-8)"
+    read -r -p "[1/2] (default: 1): " ans || true
+    case "${ans:-1}" in
+        2|ja|JA|j|J) CHOSEN_LOCALE="ja_JP.UTF-8" ;;
+        *)             CHOSEN_LOCALE="en_US.UTF-8" ;;
+    esac
+fi
+
+# 3. /etc/locale.conf と systemd-localed へ反映（root権限がある場合）
+if [ "$(id -u)" -eq 0 ]; then
+    if [ "$CHOSEN_LOCALE" = "ja_JP.UTF-8" ]; then
+        cat << 'EOF' > /etc/locale.conf
+LANG=ja_JP.UTF-8
+LC_MESSAGES=ja_JP.UTF-8
+LANGUAGE=ja_JP:ja
+EOF
+    else
+        cat << 'EOF' > /etc/locale.conf
+LANG=en_US.UTF-8
+LC_MESSAGES=en_US.UTF-8
+EOF
+    fi
+    command -v localectl >/dev/null 2>&1 && localectl set-locale "LANG=$CHOSEN_LOCALE" 2>/dev/null || true
+elif command -v pkexec >/dev/null 2>&1; then
+    if [ "$CHOSEN_LOCALE" = "ja_JP.UTF-8" ]; then
+        pkexec sh -c 'printf "LANG=ja_JP.UTF-8\nLC_MESSAGES=ja_JP.UTF-8\nLANGUAGE=ja_JP:ja\n" > /etc/locale.conf && (command -v localectl >/dev/null 2>&1 && localectl set-locale LANG=ja_JP.UTF-8 || true)' || true
+    else
+        pkexec sh -c 'printf "LANG=en_US.UTF-8\nLC_MESSAGES=en_US.UTF-8\n" > /etc/locale.conf && (command -v localectl >/dev/null 2>&1 && localectl set-locale LANG=en_US.UTF-8 || true)' || true
+    fi
+fi
+
+# 4. 現在のユーザーセッション・COSMIC 用環境変数へ反映
+mkdir -p "$HOME/.config/environment.d"
+if [ "$CHOSEN_LOCALE" = "ja_JP.UTF-8" ]; then
+    cat << 'EOF' > "$HOME/.config/environment.d/10-ngeos-locale.conf"
+LANG=ja_JP.UTF-8
+LC_MESSAGES=ja_JP.UTF-8
+LANGUAGE=ja_JP:ja
+EOF
+    export LANG="ja_JP.UTF-8" LC_MESSAGES="ja_JP.UTF-8" LANGUAGE="ja_JP:ja"
+    systemctl --user import-environment LANG LC_MESSAGES LANGUAGE 2>/dev/null || true
+    dbus-update-activation-environment --systemd LANG LC_MESSAGES LANGUAGE 2>/dev/null || true
+else
+    cat << 'EOF' > "$HOME/.config/environment.d/10-ngeos-locale.conf"
+LANG=en_US.UTF-8
+LC_MESSAGES=en_US.UTF-8
+EOF
+    export LANG="en_US.UTF-8" LC_MESSAGES="en_US.UTF-8"
+    systemctl --user unset-environment LANGUAGE 2>/dev/null || true
+    systemctl --user import-environment LANG LC_MESSAGES 2>/dev/null || true
+    dbus-update-activation-environment --systemd LANG LC_MESSAGES 2>/dev/null || true
+fi
+EOF
+chmod +x /usr/local/bin/ngeos-oobe-locale
+# ==============================================================================
+# NgeOS ビルド統合修正：
+# 1. glibc-langpack-en / ja と UEFI GRUB / efibootmgr の導入
+# 2. インストーラー（600MB EFI・UEFI GRUB・言語選択）と OOBE 言語選択の組み込み
+# 3. /etc/locale.conf と COSMIC セッション環境変数の自動同期（英語/日本語どちらも維持）
+# 4. NgeOS 独自アプリ（/usr/local/bin/ngeos-*）の動的言語判定への更新
+# ==============================================================================
+
+sed -i '/^override_install_langs/d' /etc/dnf/dnf.conf 2>/dev/null || true
+dnf5 install -y \
+    glibc-langpack-en \
+    glibc-langpack-ja \
+    glibc-common \
+    grub2-efi-x64 \
+    grub2-efi-x64-modules \
+    shim-x64 \
+    efibootmgr
+
+systemctl enable systemd-localed.service || true
+
+# デフォルトは英語（en_US.UTF-8）を維持しつつ、選択や設定変更で切り替えられるようにする
+if [ ! -f /etc/locale.conf ]; then
+    cat << 'EOF' > /etc/locale.conf
+LANG=en_US.UTF-8
+LC_MESSAGES=en_US.UTF-8
+EOF
+fi
+
+# 言語選択（English / 日本語）→ /etc/locale.conf & COSMIC セッション反映共通関数
+cat << 'EOF' > /usr/local/bin/ngeos-apply-locale
+#!/usr/bin/env bash
+set -euo pipefail
+
+LOCALE_VAL="${1:-en_US.UTF-8}"
+case "$LOCALE_VAL" in
+    ja|ja_JP|ja_JP.UTF-8|ja_JP.utf8)
+        TARGET_LANG="ja_JP.UTF-8"
+        TARGET_MSG="ja_JP.UTF-8"
+        TARGET_LANGUAGE="ja_JP:ja"
+        ;;
+    *)
+        TARGET_LANG="en_US.UTF-8"
+        TARGET_MSG="en_US.UTF-8"
+        TARGET_LANGUAGE=""
+        ;;
+esac
+
+if [ "$(id -u)" -eq 0 ]; then
+    if [ -n "$TARGET_LANGUAGE" ]; then
+        printf 'LANG=%s\nLC_MESSAGES=%s\nLANGUAGE=%s\n' "$TARGET_LANG" "$TARGET_MSG" "$TARGET_LANGUAGE" > /etc/locale.conf
+    else
+        printf 'LANG=%s\nLC_MESSAGES=%s\n' "$TARGET_LANG" "$TARGET_MSG" > /etc/locale.conf
+    fi
+    command -v localectl >/dev/null 2>&1 && localectl set-locale "LANG=$TARGET_LANG" 2>/dev/null || true
+elif command -v pkexec >/dev/null 2>&1; then
+    if [ -n "$TARGET_LANGUAGE" ]; then
+        pkexec sh -c "printf 'LANG=%s\nLC_MESSAGES=%s\nLANGUAGE=%s\n' '$TARGET_LANG' '$TARGET_MSG' '$TARGET_LANGUAGE' > /etc/locale.conf" 2>/dev/null || true
+    else
+        pkexec sh -c "printf 'LANG=%s\nLC_MESSAGES=%s\n' '$TARGET_LANG' '$TARGET_MSG' > /etc/locale.conf" 2>/dev/null || true
+    fi
+fi
+
+if [ -n "${HOME:-}" ]; then
+    mkdir -p "$HOME/.config/environment.d"
+    if [ -n "$TARGET_LANGUAGE" ]; then
+        printf 'LANG=%s\nLC_MESSAGES=%s\nLANGUAGE=%s\n' "$TARGET_LANG" "$TARGET_MSG" "$TARGET_LANGUAGE" > "$HOME/.config/environment.d/10-ngeos-locale.conf"
+    else
+        printf 'LANG=%s\nLC_MESSAGES=%s\n' "$TARGET_LANG" "$TARGET_MSG" > "$HOME/.config/environment.d/10-ngeos-locale.conf"
+    fi
+fi
+
+export LANG="$TARGET_LANG" LC_MESSAGES="$TARGET_MSG"
+if [ -n "$TARGET_LANGUAGE" ]; then
+    export LANGUAGE="$TARGET_LANGUAGE"
+    systemctl --user import-environment LANG LC_MESSAGES LANGUAGE 2>/dev/null || true
+    dbus-update-activation-environment --systemd LANG LC_MESSAGES LANGUAGE 2>/dev/null || true
+else
+    unset LANGUAGE 2>/dev/null || true
+    systemctl --user unset-environment LANGUAGE 2>/dev/null || true
+    systemctl --user import-environment LANG LC_MESSAGES 2>/dev/null || true
+    dbus-update-activation-environment --systemd LANG LC_MESSAGES 2>/dev/null || true
+fi
+EOF
+chmod +x /usr/local/bin/ngeos-apply-locale
+
+# 現在の /etc/locale.conf を COSMIC / ユーザーセッションへ同期するスクリプト
+cat << 'EOF' > /usr/local/bin/ngeos-sync-locale
+#!/usr/bin/env bash
+set -euo pipefail
+
+CUR_LANG=""
+if [ -f /etc/locale.conf ]; then
+    while IFS='=' read -r k v; do
+        v="${v%\"}"
+        v="${v#\"}"
+        if [ "$k" = "LANG" ] && [ -n "$v" ]; then
+            CUR_LANG="$v"
+            break
+        fi
+    done < /etc/locale.conf
+fi
+
+exec /usr/local/bin/ngeos-apply-locale "${CUR_LANG:-${LANG:-en_US.UTF-8}}"
+EOF
+chmod +x /usr/local/bin/ngeos-sync-locale
+
+cat << 'EOF' > /etc/profile.d/ngeos-locale.sh
+if [ -f /etc/locale.conf ]; then
+    while IFS='=' read -r k v; do
+        v="${v%\"}"
+        v="${v#\"}"
+        case "$k" in
+            LANG) [ -n "$v" ] && export LANG="$v" ;;
+            LC_MESSAGES) [ -n "$v" ] && export LC_MESSAGES="$v" ;;
+            LANGUAGE) [ -n "$v" ] && export LANGUAGE="$v" ;;
+        esac
+    done < /etc/locale.conf
+fi
+EOF
+chmod +x /etc/profile.d/ngeos-locale.sh
+
+cat << 'EOF' > /etc/xdg/autostart/ngeos-locale-sync.desktop
+[Desktop Entry]
+Name=NgeOS Locale Sync
+Exec=/usr/local/bin/ngeos-sync-locale
+Type=Application
+X-COSMIC-OnlyShowIn=COSMIC
+NoDisplay=true
+EOF
+
+# 言語選択ダイアログ／プロンプト（English / 日本語）
+cat << 'EOF' > /usr/local/bin/ngeos-select-lang
+#!/usr/bin/env bash
+set -euo pipefail
+
+CHOSEN="en_US.UTF-8"
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && python3 - << 'PYCHK' 2>/dev/null
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+PYCHK
+then
+    CHOSEN=$(python3 - << 'PYUI'
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio
+
+class LangApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.ngeos.LangSelect", flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.loc = "en_US.UTF-8"
+
+    def do_activate(self):
+        win = Adw.ApplicationWindow(application=self)
+        win.set_title("Language / 言語選択")
+        win.set_default_size(440, 230)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        box.set_margin_top(24)
+        box.set_margin_bottom(24)
+        box.set_margin_start(24)
+        box.set_margin_end(24)
+        win.set_content(box)
+
+        title = Gtk.Label(label="Select Language / 言語を選択してください")
+        title.add_css_class("title-3")
+        box.append(title)
+
+        desc = Gtk.Label(label="English or Japanese (日本語)\nBoth language packs are included.")
+        desc.set_justify(Gtk.Justification.CENTER)
+        box.append(desc)
+
+        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+        hb.set_halign(Gtk.Align.CENTER)
+        box.append(hb)
+
+        btn_en = Gtk.Button(label="English")
+        btn_en.connect("clicked", lambda _b: (setattr(self, "loc", "en_US.UTF-8"), win.close()))
+        hb.append(btn_en)
+
+        btn_ja = Gtk.Button(label="日本語")
+        btn_ja.add_css_class("suggested-action")
+        btn_ja.connect("clicked", lambda _b: (setattr(self, "loc", "ja_JP.UTF-8"), win.close()))
+        hb.append(btn_ja)
+
+        win.present()
+
+app = LangApp()
+app.run(None)
+print(app.loc)
+PYUI
+)
+else
+    echo "Select language / 言語を選択してください:"
+    echo "  1) English (en_US.UTF-8)"
+    echo "  2) 日本語 (ja_JP.UTF-8)"
+    read -r -p "[1/2] (default: 1): " ans || true
+    case "${ans:-1}" in
+        2|ja|JA|j|J) CHOSEN="ja_JP.UTF-8" ;;
+        *)             CHOSEN="en_US.UTF-8" ;;
+    esac
+fi
+
+/usr/local/bin/ngeos-apply-locale "$CHOSEN"
+printf '%s\n' "$CHOSEN"
+EOF
+chmod +x /usr/local/bin/ngeos-select-lang
+
+# インストーラー本体（600MB EFI パーティション・UEFI GRUB・言語選択対応）
+cat << 'EOF' > /usr/local/bin/ngeos-installer
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET_DISK="${1:-}"
+EFI_PART="${2:-}"
+LOCALE_ARG="${3:-}"
+
+if [ -z "$TARGET_DISK" ] || [ -z "$EFI_PART" ]; then
+    echo "Usage: ngeos-installer <target-disk> <600mb-efi-partition> [en_US.UTF-8|ja_JP.UTF-8]"
+    exit 1
+fi
+
+if [ -z "$LOCALE_ARG" ]; then
+    LOCALE_ARG=$(/usr/local/bin/ngeos-select-lang | tail -n 1)
+else
+    /usr/local/bin/ngeos-apply-locale "$LOCALE_ARG"
+fi
+
+if [ ! -d /sys/firmware/efi ]; then
+    echo "ERROR: UEFI mode is required (/sys/firmware/efi not found)."
+    exit 1
+fi
+
+EFI_FS=$(blkid -o value -s TYPE "$EFI_PART" 2>/dev/null || true)
+if [ "$EFI_FS" != "vfat" ]; then
+    mkfs.vfat -F 32 "$EFI_PART"
+fi
+
+mkdir -p /mnt/ngeos-target/boot/efi
+mountpoint -q /mnt/ngeos-target/boot/efi || mount "$EFI_PART" /mnt/ngeos-target/boot/efi
+
+BOOTC_CMD=(bootc install to-disk --filesystem ext4 --bootloader grub)
+if ! efibootmgr >/dev/null 2>&1; then
+    BOOTC_CMD+=(--no-nvram)
+fi
+BOOTC_CMD+=("$TARGET_DISK")
+
+"${BOOTC_CMD[@]}"
+
+mkdir -p /mnt/ngeos-target/etc
+if [ "$LOCALE_ARG" = "ja_JP.UTF-8" ]; then
+    printf 'LANG=ja_JP.UTF-8\nLC_MESSAGES=ja_JP.UTF-8\nLANGUAGE=ja_JP:ja\n' > /mnt/ngeos-target/etc/locale.conf
+else
+    printf 'LANG=en_US.UTF-8\nLC_MESSAGES=en_US.UTF-8\n' > /mnt/ngeos-target/etc/locale.conf
+fi
+
+echo "Installed NgeOS to $TARGET_DISK (EFI: $EFI_PART, Locale: $LOCALE_ARG)"
+EOF
+chmod +x /usr/local/bin/ngeos-installer
+
+# ngeos-first-boot で言語選択と同期をセットアップ前に実行
+if [ -f /usr/local/bin/ngeos-first-boot ]; then
+    if ! grep -q "ngeos-select-lang" /usr/local/bin/ngeos-first-boot; then
+        sed -i 's|^cosmic-initial-setup|/usr/local/bin/ngeos-select-lang >/dev/null\ncosmic-initial-setup|' /usr/local/bin/ngeos-first-boot
+    fi
+fi
+
+# すべての ngeos-* 独自アプリの IS_JA 判定を動的追従へ一括更新
+python3 - << 'PYPATCH'
+import glob
+
+old_line = 'IS_JA = os.environ.get("LANG", "").startswith("ja_JP")'
+new_block = '''def _ngeos_is_ja():
+    import locale as _loc
+    for _k in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        _v = os.environ.get(_k, "")
+        if _v:
+            return _v.lower().startswith("ja")
+    _langs = os.environ.get("LANGUAGE", "")
+    if _langs:
+        _first = _langs.split(":")[0].strip().lower()
+        if _first:
+            return _first.startswith("ja")
+    try:
+        if os.path.exists("/etc/locale.conf"):
+            with open("/etc/locale.conf", "r", encoding="utf-8") as _f:
+                for _l in _f:
+                    if _l.startswith("LANG="):
+                        _val = _l.split("=", 1)[1].strip().strip('"').lower()
+                        if _val:
+                            return _val.startswith("ja")
+    except Exception:
+        pass
+    try:
+        return (_loc.getlocale()[0] or "").lower().startswith("ja")
+    except Exception:
+        return False
+
+IS_JA = _ngeos_is_ja()'''
+
+for p in glob.glob("/usr/local/bin/ngeos-*"):
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            txt = f.read()
+        if old_line in txt:
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(txt.replace(old_line, new_block))
+    except Exception:
+        pass
+PYPATCH
+
+# ==============================================================================
+# NgeOS 独自インストーラー画面（GTK4 / libadwaita：言語選択・600MB EFI・bootc実行）
+# ==============================================================================
+cat << 'EOF' > /usr/local/bin/ngeos-installer-gui
+#!/usr/bin/env python3
+import json
+import os
+import subprocess
+import threading
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib
+
+
+def detect_ja() -> bool:
+    for k in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        v = os.environ.get(k, "")
+        if v:
+            return v.lower().startswith("ja")
+    langs = os.environ.get("LANGUAGE", "")
+    if langs:
+        first = langs.split(":")[0].strip().lower()
+        if first:
+            return first.startswith("ja")
+    return False
+
+
+def list_block_devices():
+    disks = []
+    efi_parts = []
+    try:
+        out = subprocess.check_output(
+            ["lsblk", "-J", "-o", "NAME,PATH,SIZE,TYPE,FSTYPE,MOUNTPOINT"],
+            text=True,
+        )
+        data = json.loads(out)
+        for dev in data.get("blockdevices", []):
+            dtype = dev.get("type")
+            path = dev.get("path", "")
+            size = dev.get("size", "")
+            if dtype == "disk" and path:
+                disks.append((path, f"{path} ({size})"))
+            for child in dev.get("children", []) or []:
+                cpath = child.get("path", "")
+                csize = child.get("size", "")
+                cfstype = child.get("fstype") or "unformatted"
+                if cpath and ("600M" in csize or cfstype == "vfat"):
+                    efi_parts.append((cpath, f"{cpath} [{csize}, {cfstype}]"))
+    except Exception:
+        pass
+    return disks, efi_parts
+
+
+class NgeOSInstallerWindow(Adw.ApplicationWindow):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.ja = detect_ja()
+        self.running = False
+        self.set_default_size(760, 620)
+        self._build_ui()
+        self._refresh_texts()
+
+    def _t(self, en: str, ja: str) -> str:
+        return ja if self.ja else en
+
+    def _build_ui(self):
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.set_content(root)
+
+        self.header = Adw.HeaderBar()
+        root.append(self.header)
+
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_vexpand(True)
+        root.append(scrolled)
+
+        clamp = Adw.Clamp()
+        clamp.set_maximum_size(700)
+        clamp.set_margin_top(20)
+        clamp.set_margin_bottom(24)
+        clamp.set_margin_start(18)
+        clamp.set_margin_end(18)
+        scrolled.set_child(clamp)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        clamp.set_child(box)
+
+        # 言語選択グループ
+        self.grp_lang = Adw.PreferencesGroup()
+        box.append(self.grp_lang)
+
+        self.row_lang = Adw.ActionRow()
+        self.grp_lang.add(self.row_lang)
+
+        lang_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        lang_box.set_valign(Gtk.Align.CENTER)
+        self.btn_en = Gtk.Button(label="English")
+        self.btn_en.connect("clicked", self._on_select_en)
+        self.btn_ja = Gtk.Button(label="日本語")
+        self.btn_ja.connect("clicked", self._on_select_ja)
+        lang_box.append(self.btn_en)
+        lang_box.append(self.btn_ja)
+        self.row_lang.add_suffix(lang_box)
+
+        # ディスク / 600MB EFI 設定グループ
+        self.grp_disk = Adw.PreferencesGroup()
+        box.append(self.grp_disk)
+
+        disks, efi_parts = list_block_devices()
+
+        self.row_disk = Adw.EntryRow()
+        if disks:
+            self.row_disk.set_text(disks[0][0])
+        self.grp_disk.add(self.row_disk)
+
+        self.row_efi = Adw.EntryRow()
+        if efi_parts:
+            self.row_efi.set_text(efi_parts[0][0])
+        self.grp_disk.add(self.row_efi)
+
+        self.row_fs = Adw.ComboRow()
+        self.row_fs.set_model(Gtk.StringList.new(["ext4", "btrfs", "xfs"]))
+        self.grp_disk.add(self.row_fs)
+
+        # 実行ボタンと進捗
+        action_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        action_box.set_halign(Gtk.Align.END)
+        box.append(action_box)
+
+        self.btn_install = Gtk.Button()
+        self.btn_install.add_css_class("suggested-action")
+        self.btn_install.add_css_class("pill")
+        self.btn_install.connect("clicked", self._on_start_install)
+        action_box.append(self.btn_install)
+
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_show_text(True)
+        box.append(self.progress)
+
+        # ログビュー
+        self.grp_log = Adw.PreferencesGroup()
+        box.append(self.grp_log)
+
+        frame = Gtk.Frame()
+        frame.set_size_request(-1, 220)
+        self.log_view = Gtk.TextView()
+        self.log_view.set_editable(False)
+        self.log_view.set_monospace(True)
+        frame.set_child(self.log_view)
+        box.append(frame)
+
+    def _refresh_texts(self):
+        self.set_title(self._t("NgeOS Installer", "NgeOS インストーラー"))
+        self.grp_lang.set_title(self._t("Language", "言語設定"))
+        self.row_lang.set_title(self._t("Installer & System Language", "インストーラーとシステムの言語"))
+        self.row_lang.set_subtitle(
+            self._t(
+                "Switch UI immediately and write locale to target system",
+                "画面表示を即座に切り替え、インストール先ロケールにも反映します",
+            )
+        )
+        self.grp_disk.set_title(self._t("Partition & Boot Targets", "ディスクと EFI 設定"))
+        self.row_disk.set_title(self._t("Target Disk (e.g. /dev/nvme0n1)", "インストール先ディスク（例: /dev/nvme0n1）"))
+        self.row_efi.set_title(self._t("600MB EFI Partition (e.g. /dev/sda14)", "600MB EFI パーティション（例: /dev/sda14）"))
+        self.row_fs.set_title(self._t("Root Filesystem", "ルートファイルシステム"))
+        self.btn_install.set_label(self._t("Install NgeOS", "NgeOS をインストール"))
+        self.grp_log.set_title(self._t("Installation Log", "インストールログ"))
+
+    def _apply_locale_env(self, locale_code: str):
+        os.environ["LANG"] = locale_code
+        os.environ["LC_ALL"] = locale_code
+        os.environ["LC_MESSAGES"] = locale_code
+        if locale_code.startswith("ja"):
+            os.environ["LANGUAGE"] = "ja_JP:ja"
+        else:
+            os.environ.pop("LANGUAGE", None)
+        self.ja = locale_code.startswith("ja")
+        self._refresh_texts()
+
+    def _on_select_en(self, _btn):
+        self._apply_locale_env("en_US.UTF-8")
+
+    def _on_select_ja(self, _btn):
+        self._apply_locale_env("ja_JP.UTF-8")
+
+    def _append_log(self, line: str):
+        buf = self.log_view.get_buffer()
+        buf.insert(buf.get_end_iter(), line + "\n")
+
+    def _on_start_install(self, _btn):
+        if self.running:
+            return
+        disk = self.row_disk.get_text().strip()
+        efi = self.row_efi.get_text().strip()
+        fs_idx = self.row_fs.get_selected()
+        fs = ["ext4", "btrfs", "xfs"][fs_idx] if fs_idx < 3 else "ext4"
+        locale_code = "ja_JP.UTF-8" if self.ja else "en_US.UTF-8"
+
+        if not disk or not efi:
+            self._append_log(
+                self._t("Please specify both target disk and 600MB EFI partition.", "対象ディスクと600MB EFIパーティションを指定してください。")
+            )
+            return
+
+        self.running = True
+        self.btn_install.set_sensitive(False)
+        self.log_view.get_buffer().set_text("")
+        self.progress.set_fraction(0.15)
+        self.progress.set_text("15%")
+
+        def worker():
+            cmd = [
+                "pkexec",
+                "bash",
+                "-c",
+                f"""
+                set -euo pipefail
+                if [ ! -d /sys/firmware/efi ]; then
+                    echo "ERROR: Not booted in UEFI mode"
+                    exit 1
+                fi
+                FSTYPE=$(blkid -o value -s TYPE "{efi}" 2>/dev/null || true)
+                if [ "$FSTYPE" != "vfat" ]; then
+                    mkfs.vfat -F 32 "{efi}"
+                fi
+                mkdir -p /mnt/ngeos-target/boot/efi
+                mountpoint -q /mnt/ngeos-target/boot/efi || mount "{efi}" /mnt/ngeos-target/boot/efi
+                BOOTC_ARGS=(install to-disk --filesystem "{fs}" --bootloader grub)
+                if ! efibootmgr >/dev/null 2>&1; then
+                    BOOTC_ARGS+=(--no-nvram)
+                fi
+                bootc "${{BOOTC_ARGS[@]}}" "{disk}"
+                mkdir -p /mnt/ngeos-target/etc
+                if [ "{locale_code}" = "ja_JP.UTF-8" ]; then
+                    printf 'LANG=ja_JP.UTF-8\\nLC_MESSAGES=ja_JP.UTF-8\\nLANGUAGE=ja_JP:ja\\n' > /mnt/ngeos-target/etc/locale.conf
+                else
+                    printf 'LANG=en_US.UTF-8\\nLC_MESSAGES=en_US.UTF-8\\n' > /mnt/ngeos-target/etc/locale.conf
+                fi
+                """,
+            ]
+            try:
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                for line in proc.stdout:
+                    GLib.idle_add(self._append_log, line.rstrip())
+                rc = proc.wait()
+                GLib.idle_add(self._finish, rc == 0, rc)
+            except Exception as exc:
+                GLib.idle_add(self._append_log, f"Error: {exc}")
+                GLib.idle_add(self._finish, False, 1)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish(self, ok: bool, rc: int):
+        self.running = False
+        self.btn_install.set_sensitive(True)
+        self.progress.set_fraction(1.0 if ok else 0.0)
+        self.progress.set_text("100%" if ok else "Error")
+        if ok:
+            self._append_log(self._t("Installation finished successfully.", "インストールが完了しました。再起動してください。"))
+        else:
+            self._append_log(self._t(f"Installation failed (exit code {rc}).", f"インストールに失敗しました（終了コード: {rc}）。"))
+
+
+class NgeOSInstallerApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.ngeos.InstallerGui", flags=Gio.ApplicationFlags.FLAGS_NONE)
+
+    def do_activate(self):
+        win = self.props.active_window or NgeOSInstallerWindow(application=self)
+        win.present()
+
+
+if __name__ == "__main__":
+    NgeOSInstallerApp().run(None)
+EOF
+chmod +x /usr/local/bin/ngeos-installer-gui
+
+cat << 'EOF' > /usr/share/applications/org.ngeos.InstallerGui.desktop
+[Desktop Entry]
+Name=NgeOS Installer
+Name[ja]=NgeOS インストーラー
+Comment=Custom graphical installer for NgeOS (UEFI / 600MB EFI / bootc)
+Comment[ja]=NgeOS 用の独自グラフィカルインストーラーです
+Exec=/usr/local/bin/ngeos-installer-gui
+Icon=system-software-install
+Terminal=false
+Type=Application
+Categories=System;
+EOF
+update-desktop-database /usr/share/applications || true
