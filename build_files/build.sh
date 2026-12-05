@@ -3092,3 +3092,133 @@ Categories=System;Utility;
 EOF
 
 update-desktop-database /usr/share/applications || true
+
+# ==============================================================================
+# 修正パッチ（日英両対応）：言語パック同梱・GRUB/EFI・動的ロケール同期・独自アプリ多言語追従
+# ==============================================================================
+
+# A. 言語除外設定を解除し、英語・日本語の両言語パックと UEFI GRUB パッケージを導入
+sed -i '/^override_install_langs/d' /etc/dnf/dnf.conf 2>/dev/null || true
+dnf5 install -y \
+    glibc-langpack-en \
+    glibc-langpack-ja \
+    glibc-common \
+    grub2-efi-x64 \
+    grub2-efi-x64-modules \
+    shim-x64 \
+    efibootmgr
+
+# B. デフォルトロケールは英語（en_US.UTF-8）を維持（必要に応じて OOBE や設定で変更）
+if [ ! -f /etc/locale.conf ]; then
+    cat << 'EOF' > /etc/locale.conf
+LANG=en_US.UTF-8
+LC_MESSAGES=en_US.UTF-8
+EOF
+fi
+
+systemctl enable systemd-localed.service || true
+
+# C. 現在の /etc/locale.conf を読み込み、COSMIC / ユーザーセッションへそのまま反映する同期処理
+cat << 'EOF' > /usr/local/bin/ngeos-sync-locale
+#!/bin/bash
+CUR_LANG=""
+CUR_MESSAGES=""
+
+if [ -f /etc/locale.conf ]; then
+    while IFS='=' read -r k v; do
+        v="${v%\"}"
+        v="${v#\"}"
+        case "$k" in
+            LANG) CUR_LANG="$v" ;;
+            LC_MESSAGES) CUR_MESSAGES="$v" ;;
+        esac
+    done < /etc/locale.conf
+fi
+
+TARGET_LANG="${CUR_LANG:-${LANG:-en_US.UTF-8}}"
+TARGET_MSG="${CUR_MESSAGES:-$TARGET_LANG}"
+
+mkdir -p "$HOME/.config/environment.d"
+cat << LOC_EOF > "$HOME/.config/environment.d/10-ngeos-locale.conf"
+LANG=$TARGET_LANG
+LC_MESSAGES=$TARGET_MSG
+LOC_EOF
+
+export LANG="$TARGET_LANG"
+export LC_MESSAGES="$TARGET_MSG"
+systemctl --user import-environment LANG LC_MESSAGES 2>/dev/null || true
+dbus-update-activation-environment --systemd LANG LC_MESSAGES 2>/dev/null || true
+EOF
+chmod +x /usr/local/bin/ngeos-sync-locale
+
+cat << 'EOF' > /etc/profile.d/ngeos-locale.sh
+if [ -f /etc/locale.conf ]; then
+    while IFS='=' read -r k v; do
+        v="${v%\"}"
+        v="${v#\"}"
+        case "$k" in
+            LANG) [ -n "$v" ] && export LANG="$v" ;;
+            LC_MESSAGES) [ -n "$v" ] && export LC_MESSAGES="$v" ;;
+        esac
+    done < /etc/locale.conf
+fi
+EOF
+chmod +x /etc/profile.d/ngeos-locale.sh
+
+cat << 'EOF' > /etc/xdg/autostart/ngeos-locale-sync.desktop
+[Desktop Entry]
+Name=NgeOS Locale Sync
+Exec=/usr/local/bin/ngeos-sync-locale
+Type=Application
+X-COSMIC-OnlyShowIn=COSMIC
+NoDisplay=true
+EOF
+
+if [ -f /usr/local/bin/ngeos-first-boot ]; then
+    sed -i 's|^cosmic-initial-setup|/usr/local/bin/ngeos-sync-locale\ncosmic-initial-setup|' /usr/local/bin/ngeos-first-boot
+fi
+
+# D. 独自アプリ（/usr/local/bin/ngeos-*）が現在のロケール（英語/日本語）に追従するよう更新
+python3 - << 'PYEOF'
+import glob
+
+old_pattern = 'IS_JA = os.environ.get("LANG", "").startswith("ja_JP")'
+new_code = '''def _ngeos_detect_ja():
+    import locale as _loc
+    for _k in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        _v = os.environ.get(_k, "")
+        if _v:
+            return _v.lower().startswith("ja")
+    _lang_list = os.environ.get("LANGUAGE", "")
+    if _lang_list:
+        _first = _lang_list.split(":")[0].strip().lower()
+        if _first:
+            return _first.startswith("ja")
+    try:
+        if os.path.exists("/etc/locale.conf"):
+            with open("/etc/locale.conf", "r", encoding="utf-8") as _f:
+                for _line in _f:
+                    if _line.startswith("LANG="):
+                        _val = _line.split("=", 1)[1].strip().strip('"').lower()
+                        if _val:
+                            return _val.startswith("ja")
+    except Exception:
+        pass
+    try:
+        return (_loc.getlocale()[0] or "").lower().startswith("ja")
+    except Exception:
+        return False
+
+IS_JA = _ngeos_detect_ja()'''
+
+for path in glob.glob("/usr/local/bin/ngeos-*"):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            src = f.read()
+        if old_pattern in src:
+            src = src.replace(old_pattern, new_code)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(src)
+    except Exception:
+        pass
+PYEOF
