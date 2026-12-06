@@ -1,12 +1,25 @@
+# Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 
+# Base Image（Fedora 44 公式 bootc イメージを使用）
 FROM quay.io/fedora/fedora-bootc:44
 
+### MODIFICATIONS
+# system_files の配置と build.sh の実行
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
-    --mount=type=cache,dst=/var/cache/libdnf5 \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
-    bash -c 'set -e; cp -r /ctx/system_files/* / 2>/dev/null || true; chmod +x /ctx/build.sh; /ctx/build.sh'
+    cp -r /ctx/system_files/* / 2>/dev/null || true && \
+    /ctx/build.sh
+RUN dnf install -y \
+    glibc-langpack-ja \
+    google-noto-sans-cjk-fonts \
+    fcitx5-mozc \
+    && dnf clean all
 
+### LINTING
+# Verify final image and contents are correct.
 RUN bootc container lint
