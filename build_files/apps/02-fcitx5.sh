@@ -64,3 +64,58 @@ export QT_IM_MODULE=fcitx
 export SDL_IM_MODULE=fcitx
 EOF
 chmod +x /etc/X11/xinit/xinputrc
+
+# ==============================================================================
+# Flatpak サンドボックス向け fontconfig 設定
+# ==============================================================================
+# Flatpak はホストの /etc/fonts/conf.d を継承しないため、
+# 日本語フォント選択ルールをサンドボックス内にコピーする
+mkdir -p /etc/skel/.var/app
+# すべての Flatpak アプリに適用されるわけではないが、
+# ユーザー作成時のテンプレートとして配置
+# （実際の適用は初回ログイン時のスクリプトで行う）
+
+# 日本語フォント選択設定を明示的に作成
+cat > /usr/share/fontconfig/conf.avail/99-ngeos-ja.conf << 'EOF'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+    <!-- 日本語優先フォント設定 -->
+    <alias>
+        <family>sans-serif</family>
+        <prefer>
+            <family>Noto Sans CJK JP</family>
+            <family>Noto Sans CJK SC</family>
+            <family>Noto Sans CJK KR</family>
+        </prefer>
+    </alias>
+    <alias>
+        <family>serif</family>
+        <prefer>
+            <family>Noto Serif CJK JP</family>
+        </prefer>
+    </alias>
+    <alias>
+        <family>monospace</family>
+        <prefer>
+            <family>Noto Sans Mono CJK JP</family>
+        </prefer>
+    </alias>
+    <!-- 日本語ロケール時のフォールバック -->
+    <match target="pattern">
+        <test name="lang" compare="contains">
+            <string>ja</string>
+        </test>
+        <edit name="family" mode="prepend" binding="strong">
+            <string>Noto Sans CJK JP</string>
+        </edit>
+    </match>
+</fontconfig>
+EOF
+
+# システム全体に有効化
+ln -sf /usr/share/fontconfig/conf.avail/99-ngeos-ja.conf \
+    /etc/fonts/conf.d/99-ngeos-ja.conf 2>/dev/null || \
+    mkdir -p /etc/fonts/conf.d && \
+    ln -sf /usr/share/fontconfig/conf.avail/99-ngeos-ja.conf \
+    /etc/fonts/conf.d/99-ngeos-ja.conf
