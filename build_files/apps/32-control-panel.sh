@@ -18,59 +18,63 @@ def launch_cosmic(panel):
     except Exception:
         subprocess.Popen(["cosmic-settings"])
 
+# ============================================================================
+# 6 要素タプル: (ja, en, icon, desc_ja, desc_en, panel)
+# ============================================================================
 CATEGORIES = [
     ("システム", "System", [
         ("セットアップウィザード", "Setup Wizard", "system-software-install-symbolic",
-         "初期設定ウィザードを再実行" if IS_JA else "Re-run setup wizard",
+         "初期設定ウィザードを再実行", "Re-run setup wizard",
          "SPECIAL_SETUP_WIZARD"),
         ("バッテリー", "Battery", "battery-full-symbolic",
-         "パーセント表示・電源モード・省電力設定" if IS_JA else "Percentage, power mode, and energy saving",
+         "パーセント表示・電源モード・省電力設定", "Percentage, power mode, and energy saving",
          "power"),
         ("言語・ロケーション", "Language & Region", "preferences-desktop-locale-symbolic",
-         "表示言語・地域・日付書式" if IS_JA else "Language, region, and date format",
+         "表示言語・地域・日付書式", "Language, region, and date format",
          "region-language"),
         ("ネットワーク接続", "Network", "network-wireless-symbolic",
-         "Wi-Fi / 有線 / VPN の接続管理" if IS_JA else "Manage Wi-Fi, wired, and VPN connections",
+         "Wi-Fi / 有線 / VPN の接続管理", "Manage Wi-Fi, wired, and VPN connections",
          "network"),
         ("Bluetooth", "Bluetooth", "bluetooth-symbolic",
-         "Bluetooth デバイスの検出・ペアリング" if IS_JA else "Discover and pair Bluetooth devices",
+         "Bluetooth デバイスの検出・ペアリング", "Discover and pair Bluetooth devices",
          None),
         ("オーディオ（イコライザー付き）", "Audio (with Equalizer)", "multimedia-volume-control-symbolic",
-         "音量・出力デバイス・イコライザー" if IS_JA else "Volume, output devices, and equalizer",
+         "音量・出力デバイス・イコライザー", "Volume, output devices, and equalizer",
          "sound"),
         ("入力メソッド（Fcitx5）", "Input Method (Fcitx5)", "input-keyboard-symbolic",
-         "Fcitx5 設定（Mozc 日本語入力）" if IS_JA else "Fcitx5 configuration (Mozc Japanese input)",
+         "Fcitx5 設定（Mozc 日本語入力）", "Fcitx5 configuration (Mozc Japanese input)",
          "SPECIAL_FCITX5"),
         ("日時", "Date & Time", "preferences-system-time-symbolic",
-         "タイムゾーン・時刻同期・表示形式" if IS_JA else "Timezone, NTP, and time format",
+         "タイムゾーン・時刻同期・表示形式", "Timezone, NTP, and time format",
          "time"),
         ("ユーザー管理", "Users", "system-users-symbolic",
-         "ユーザーアカウント・パスワード・自動ログイン" if IS_JA else "User accounts, passwords, and auto-login",
+         "ユーザーアカウント・パスワード・自動ログイン", "User accounts, passwords, and auto-login",
          "users"),
     ]),
     ("ハードウェア", "Hardware", [
         ("ディスク容量と診断", "Disk & Diagnostics", "drive-harddisk-symbolic",
-         "空き容量・SMART 健康診断" if IS_JA else "Free space and SMART health check",
+         "空き容量・SMART 健康診断", "Free space and SMART health check",
          "SPECIAL_DISK"),
         ("ディスプレイ", "Display", "video-display-symbolic",
-         "解像度・リフレッシュレート・配置" if IS_JA else "Resolution, refresh rate, and arrangement",
+         "解像度・リフレッシュレート・配置", "Resolution, refresh rate, and arrangement",
          "desktop"),
         ("入力デバイス", "Input Devices", "input-mouse-symbolic",
-         "キーボード・マウス・タッチパッド" if IS_JA else "Keyboard, mouse, and touchpad",
+         "キーボード・マウス・タッチパッド", "Keyboard, mouse, and touchpad",
          "touchpad"),
         ("ナイトライト", "Night Light", "weather-clear-night-symbolic",
-         "色温度（ブルーライト軽減）調整" if IS_JA else "Color temperature adjustment",
+         "色温度（ブルーライト軽減）調整", "Color temperature adjustment",
          "SPECIAL_NIGHTLIGHT"),
     ]),
     ("アプリと権限", "Apps & Permissions", [
         ("アプリ一覧・権限", "Applications & Permissions", "application-x-executable-symbolic",
-         "インストール済みアプリ・Flatpak 権限の管理" if IS_JA else "Installed apps and Flatpak permissions",
+         "インストール済みアプリ・Flatpak 権限の管理", "Installed apps and Flatpak permissions",
          "applications"),
         ("自動更新", "Automatic Updates", "software-update-available-symbolic",
-         "OS 更新の自動取得 ON/OFF・手動更新" if IS_JA else "Auto-stage OS updates toggle and manual update",
+         "OS 更新の自動取得 ON/OFF・手動更新", "Auto-stage OS updates toggle and manual update",
          "SPECIAL_UPDATE"),
     ]),
 ]
+
 
 class ControlPanelWindow(Adw.ApplicationWindow):
     def __init__(self, **kwargs):
@@ -81,10 +85,35 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.set_content(root)
         root.append(Adw.HeaderBar())
+
         page = Adw.PreferencesPage()
         page.set_vexpand(True)
         root.append(page)
 
+        # タイトル
+        title_grp = Adw.PreferencesGroup()
+        page.add(title_grp)
+
+        title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        title_box.set_margin_top(12)
+        title_box.set_margin_bottom(12)
+        title_box.set_margin_start(18)
+        title_box.set_margin_end(18)
+
+        title_label = Gtk.Label()
+        title_label.set_markup("<span size='xx-large' weight='bold'>"
+                               + ("コントロールパネル" if IS_JA else "Control Panel")
+                               + "</span>")
+        title_label.set_halign(Gtk.Align.START)
+        title_box.append(title_label)
+
+        sub_label = Gtk.Label(label="NgeOS の全設定を一か所に統合" if IS_JA else "All NgeOS settings in one hub")
+        sub_label.add_css_class("dim-label")
+        sub_label.set_halign(Gtk.Align.START)
+        title_box.append(sub_label)
+        title_grp.add(title_box)
+
+        # カテゴリ
         for cat_ja, cat_en, items in CATEGORIES:
             grp = Adw.PreferencesGroup()
             grp.set_title(cat_ja if IS_JA else cat_en)
@@ -100,6 +129,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
                 row.connect("activated", self._on_item, panel)
                 grp.add(row)
 
+        # 外部ツール
         grp_ext = Adw.PreferencesGroup()
         grp_ext.set_title("外部設定ツール" if IS_JA else "External Settings")
         page.add(grp_ext)
@@ -160,16 +190,20 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         else:
             launch_cosmic(panel)
 
+
 class ControlPanelApp(Adw.Application):
     def __init__(self):
         super().__init__(application_id="org.ngeos.ControlPanel", flags=Gio.ApplicationFlags.FLAGS_NONE)
+
     def do_activate(self):
         win = self.props.active_window or ControlPanelWindow(application=self)
         win.present()
 
+
 if __name__ == "__main__":
     ControlPanelApp().run(None)
 PYEOF
+
 chmod +x /usr/local/bin/ngeos-control-panel
 
 cat > /usr/share/applications/org.ngeos.ControlPanel.desktop << 'EOF'
