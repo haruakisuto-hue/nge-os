@@ -110,3 +110,27 @@ Type=Application
 X-COSMIC-OnlyShowIn=COSMIC
 NoDisplay=true
 EOF
+
+# Flatpak フォントキャッシュ修正スクリプト
+cat > /usr/local/bin/ngeos-fix-flatpak-fonts << 'EOF'
+#!/bin/bash
+# Flatpak アプリの fontconfig キャッシュを再構築
+# 日本語フォントが見えない場合の救済措置
+echo "Flatpak フォントキャッシュを修正しています..."
+for app_dir in "$HOME"/.var/app/*/; do
+    [ -d "$app_dir" ] || continue
+    app_id=$(basename "$app_dir")
+    # fontconfig ディレクトリ作成
+    mkdir -p "$app_dir/config/fontconfig"
+    # 日本語設定をコピー
+    if [ -f /etc/fonts/conf.d/99-ngeos-ja.conf ]; then
+        cp /etc/fonts/conf.d/99-ngeos-ja.conf "$app_dir/config/fontconfig/fonts.conf" 2>/dev/null || true
+    fi
+    # キャッシュ削除（古い .cache-8/.cache-9 の混在対策）
+    rm -rf "$app_dir/cache/fontconfig" 2>/dev/null || true
+done
+# ユーザーキャッシュも削除
+rm -rf "$HOME/.cache/fontconfig" 2>/dev/null || true
+echo "完了。Flatpak アプリを再起動してください。"
+EOF
+chmod +x /usr/local/bin/ngeos-fix-flatpak-fonts
