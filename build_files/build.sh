@@ -3680,7 +3680,6 @@ CATEGORIES = [
          "SPECIAL_UPDATE"),
     ]),
 ]
-
 class ControlPanelWindow(Adw.ApplicationWindow):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -3691,38 +3690,14 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         self.set_content(root)
         root.append(Adw.HeaderBar())
 
-        scrolled = Gtk.ScrolledWindow()
-        scrolled.set_vexpand(True)
-        root.append(scrolled)
-
-        clamp = Adw.Clamp()
-        clamp.set_maximum_size(840)
-        clamp.set_margin_top(24)
-        clamp.set_margin_bottom(28)
-        clamp.set_margin_start(20)
-        clamp.set_margin_end(20)
-        scrolled.set_child(clamp)
-
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
-        clamp.set_child(box)
-
-        title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        title_label = Gtk.Label()
-        title_label.set_markup("<span size='xx-large' weight='bold'>"
-                               + ("コントロールパネル" if IS_JA else "Control Panel")
-                               + "</span>")
-        title_label.set_halign(Gtk.Align.START)
-        title_box.append(title_label)
-        sub_label = Gtk.Label(label="NgeOS の全設定を一か所に統合" if IS_JA else "All NgeOS settings in one hub")
-        sub_label.add_css_class("dim-label")
-        sub_label.set_halign(Gtk.Align.START)
-        title_box.append(sub_label)
-        box.append(title_box)
+        page = Adw.PreferencesPage()
+        page.set_vexpand(True)
+        root.append(page)
 
         for cat_ja, cat_en, items in CATEGORIES:
             grp = Adw.PreferencesGroup()
             grp.set_title(cat_ja if IS_JA else cat_en)
-            box.append(grp)
+            page.add(grp)
 
             for item_ja, item_en, icon_name, desc_ja, desc_en, panel in items:
                 row = Adw.ActionRow()
@@ -3734,10 +3709,9 @@ class ControlPanelWindow(Adw.ApplicationWindow):
                 row.connect("activated", self._on_item, panel)
                 grp.add(row)
 
-        # 外部ツールリンク
         grp_ext = Adw.PreferencesGroup()
         grp_ext.set_title("外部設定ツール" if IS_JA else "External Settings")
-        box.append(grp_ext)
+        page.add(grp_ext)
 
         ext_links = [
             ("COSMIC デスクトップ設定を開く" if IS_JA else "Open COSMIC Desktop Settings",
@@ -3780,7 +3754,9 @@ class ControlPanelWindow(Adw.ApplicationWindow):
             grp_ext.add(row)
 
     def _on_item(self, _row, panel):
-        if panel == "SPECIAL_SETUP_WIZARD":
+        if panel is None:
+            safe_popen(["cosmic-settings"])
+        elif panel == "SPECIAL_SETUP_WIZARD":
             safe_popen(["/usr/local/bin/ngeos-setup-wizard", "--mode=version-update"])
         elif panel == "SPECIAL_FCITX5":
             safe_popen(["fcitx5-configtool"])
@@ -3790,23 +3766,8 @@ class ControlPanelWindow(Adw.ApplicationWindow):
             safe_popen(["/usr/local/bin/ngeos-nightlight"])
         elif panel == "SPECIAL_UPDATE":
             safe_popen(["/usr/local/bin/ngeos-system-manager"])
-        elif panel is None:
-            safe_popen(["cosmic-settings"])
         else:
             launch_cosmic(panel)
-
-class ControlPanelApp(Adw.Application):
-    def __init__(self):
-        super().__init__(application_id="org.ngeos.ControlPanel", flags=Gio.ApplicationFlags.FLAGS_NONE)
-    def do_activate(self):
-        win = self.props.active_window or ControlPanelWindow(application=self)
-        win.present()
-
-if __name__ == "__main__":
-    ControlPanelApp().run(None)
-PYEOF
-chmod +x /usr/local/bin/ngeos-control-panel
-
 cat > /usr/share/applications/org.ngeos.ControlPanel.desktop << 'EOF'
 [Desktop Entry]
 Name=NgeOS Control Panel
