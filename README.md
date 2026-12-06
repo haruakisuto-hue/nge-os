@@ -3,6 +3,7 @@
 [日本語](#日本語) | [English](#english)
 
 ---
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/5f777256-d43f-4309-9487-7c0b0b16e1ac" />
 
 ## 日本語
 本OSにはAIのコードが一部含まれています。
