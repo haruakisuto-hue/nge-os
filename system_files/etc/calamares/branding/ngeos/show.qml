@@ -21,31 +21,5 @@ Presentation {
             font.bold: true
             color: "#c0caf5"
         }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.verticalCenter
-            anchors.topMargin: 180
-            text: "次世代のイミュータブル OS"
-            font.pixelSize: 16
-            color: "#7aa2f7"
-        }
-    }
-
-    Slide {
-        Image {
-            anchors.centerIn: parent
-            source: "welcome.png"
-            fillMode: Image.PreserveAspectFit
-            width: 400
-            height: 280
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.verticalCenter
-            anchors.topMargin: 170
-            text: "セットアップウィザードで初期設定"
-            font.pixelSize: 20
-            color: "#c0caf5"
-        }
     }
 }
