@@ -661,6 +661,20 @@ touch "/home/{self.username}/.config/ngeos/version-{self.version}-done"
 if [ "{analytics}" = "true" ]; then
     touch "/home/{self.username}/.config/ngeos/analytics-optin"
 fi
+        # Flatpak サンドボックス用 fontconfig
+        mkdir -p "/home/{self.username}/.var/app"
+        # 主要な Flatpak アプリの fontconfig ディレクトリを事前作成
+        # （アプリ初回起動時に自動生成されるが、先に作っておくと確実）
+        for app_id in "org.mozilla.firefox" "com.google.Chrome" "org.gnome.Builder" "com.visualstudio.code"; do
+            mkdir -p "/home/{self.username}/.var/app/${app_id}/config/fontconfig"
+        done
+        # システムの日本語 fontconfig を各アプリにコピー
+        if [ -f /etc/fonts/conf.d/99-ngeos-ja.conf ]; then
+            for app_id in "org.mozilla.firefox" "com.google.Chrome" "org.gnome.Builder" "com.visualstudio.code"; do
+                cp /etc/fonts/conf.d/99-ngeos-ja.conf \
+                   "/home/{self.username}/.var/app/${app_id}/config/fontconfig/fonts.conf" 2>/dev/null || true
+            done
+        fi
 chown -R {self.username}:{self.username} "/home/{self.username}/.config"
 mkdir -p /var/lib/ngeos
 touch /var/lib/ngeos/first-setup-done
