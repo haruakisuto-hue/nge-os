@@ -1,172 +1,97 @@
 #!/bin/bash
 set -euo pipefail
 
+# ============================================================================
+# NgeOS Fluent GTK Theme
+# WinUI 3 inspired + 丸っこい + マイカ
+# ============================================================================
+
 mkdir -p /usr/share/ngeos/css
-mkdir -p /usr/share/ngeos/animations
+mkdir -p /usr/share/themes/NgeOS-Fluent/gtk-4.0
+mkdir -p /usr/share/themes/NgeOS-Fluent/gtk-3.0
+mkdir -p /etc/gtk-4.0 /etc/gtk-3.0
+mkdir -p /etc/skel/.config/gtk-4.0
 
 # ============================================================================
-# NgeOS Fluent CSS (WinUI 3 風)
-# - Mica (薄い色付き背景)
-# - 丸角 (12px)
-# - アニメーション (ease-out, spring相当)
-# - Liquid Glass は廃止
+# 1. 本体 CSS
 # ============================================================================
-cat > /usr/share/ngeos/css/fluent.css << 'CSSEOF'
+cat > /usr/share/ngeos/css/ngeos.css << 'CSSEOF'
 /* ============================================================================
- * NgeOS Fluent — WinUI 3 inspired theme for GTK4 / Adwaita
+ * NgeOS Fluent — WinUI 3 inspired, rounded, soft
  * ============================================================================ */
 
-/* ---- カラーパレット (Light) ---- */
-@define-color ng_bg_layer           rgba(243, 243, 243, 0.88);
-@define-color ng_bg_alt             rgba(232, 232, 232, 0.92);
-@define-color ng_bg_mica            rgba(243, 243, 243, 0.72);
-@define-color ng_stroke             rgba(0, 0, 0, 0.06);
-@define-color ng_stroke_strong      rgba(0, 0, 0, 0.16);
-@define-color ng_text_primary       #1a1a1a;
-@define-color ng_text_secondary     rgba(26, 26, 26, 0.62);
-@define-color ng_text_disabled      rgba(26, 26, 26, 0.36);
-@define-color ng_accent             #005fb8;
-@define-color ng_accent_hover       #1a6fc4;
-@define-color ng_accent_pressed     #004f99;
-@define-color ng_accent_text        #ffffff;
-@define-color ng_success            #0f7b0f;
-@define-color ng_danger             #c42b1c;
-@define-color ng_card_bg            rgba(255, 255, 255, 0.70);
-@define-color ng_card_bg_hover      rgba(255, 255, 255, 0.85);
-@define-color ng_shadow             rgba(0, 0, 0, 0.10);
+@define-color ng_bg_mica        rgba(248, 248, 250, 0.94);
+@define-color ng_bg_alt         rgba(242, 242, 246, 0.92);
+@define-color ng_stroke         rgba(0, 0, 0, 0.06);
+@define-color ng_stroke_strong  rgba(0, 0, 0, 0.14);
+@define-color ng_text           #1a1a1a;
+@define-color ng_text_dim       rgba(26, 26, 26, 0.58);
+@define-color ng_accent         #005fb8;
+@define-color ng_accent_hover   #1a6fc4;
+@define-color ng_danger         #c42b1c;
+@define-color ng_card_bg        rgba(255, 255, 255, 0.72);
+@define-color ng_card_bg_hover  rgba(255, 255, 255, 0.88);
 
-/* ---- 角丸定数 ---- */
-/* 4: small, 8: medium, 12: large, 16: xlarge */
-
-/* ============================================================================
- * ウィンドウ
- * ============================================================================ */
+/* ---- ウィンドウ（丸っこく） ---- */
 window.background {
     background: @ng_bg_mica;
-    color: @ng_text_primary;
-    border-radius: 12px;
+    color: @ng_text;
+    border-radius: 18px;
 }
 
 window.csd {
-    border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18),
-                0 0 0 1px @ng_stroke;
+    border-radius: 18px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14),
+                0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
-/* ============================================================================
- * タイトルバー (WinUI のタイトルバー風)
- * ============================================================================ */
+/* ---- ヘッダーバー ---- */
 headerbar {
     background: transparent;
     border-bottom: 1px solid @ng_stroke;
-    border-radius: 12px 12px 0 0;
-    min-height: 48px;
-    padding: 0 12px;
+    border-radius: 18px 18px 0 0;
+    min-height: 52px;
+    padding: 0 16px;
 }
 
 headerbar .title {
     font-weight: 600;
     font-size: 12px;
-    color: @ng_text_secondary;
+    color: @ng_text_dim;
     letter-spacing: 0.1px;
 }
 
-/* ウィンドウコントロールボタン */
 headerbar windowcontrols button {
-    border-radius: 6px;
-    min-width: 24px;
-    min-height: 24px;
+    border-radius: 999px;
+    min-width: 28px;
+    min-height: 28px;
     padding: 4px;
     background: transparent;
     transition: background 100ms ease-out;
 }
 
-headerbar windowcontrols button:hover {
-    background: rgba(0, 0, 0, 0.06);
-}
+headerbar windowcontrols button:hover { background: rgba(0,0,0,0.06); }
+headerbar windowcontrols button.close:hover { background: @ng_danger; color: white; }
 
-headerbar windowcontrols button.close:hover {
-    background: @ng_danger;
-    color: white;
-}
-
-/* ============================================================================
- * ナビゲーションビュー (左サイドバー)
- * ============================================================================ */
-.navigation-sidebar,
-navigationview > .sidebar {
-    background: @ng_bg_alt;
-    border-right: 1px solid @ng_stroke;
-    border-radius: 0 0 0 12px;
-    padding: 8px;
-}
-
-.navigation-sidebar row {
-    border-radius: 6px;
-    padding: 8px 12px;
-    margin: 1px 0;
-    transition: background 120ms ease-out, color 120ms ease-out;
-}
-
-.navigation-sidebar row:hover {
-    background: rgba(0, 0, 0, 0.04);
-}
-
-.navigation-sidebar row:selected {
-    background: rgba(0, 0, 0, 0.06);
-}
-
-.navigation-sidebar row:selected .navigation-icon {
-    color: @ng_accent;
-}
-
-.navigation-sidebar row:selected label {
-    font-weight: 600;
-}
-
-/* サイドバー下部のアクセントバー (WinUI 3 の left rail) */
-.navigation-sidebar row:selected::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 25%;
-    height: 50%;
-    width: 3px;
-    background: @ng_accent;
-    border-radius: 2px;
-}
-
-/* ============================================================================
- * カード (WinUI の SettingsCard 風)
- * ============================================================================ */
-.card,
-preferencesgroup {
+/* ---- カード（丸く、影は柔らかく） ---- */
+.card, preferencesgroup {
     background: @ng_card_bg;
     border: 1px solid @ng_stroke;
-    border-radius: 8px;
-    box-shadow: 0 1px 2px @ng_shadow;
-    margin: 6px 0;
+    border-radius: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    margin: 8px 4px;
     padding: 0;
-    transition: background 140ms ease-out, border-color 140ms ease-out;
 }
 
-.card:hover {
+.card:hover, preferencesgroup:hover {
     background: @ng_card_bg_hover;
 }
 
-/* カード内の行 */
 preferencesgroup row {
-    padding: 14px 16px;
-    border-radius: 0;
+    padding: 16px 20px;
+    border-radius: 14px;
+    margin: 2px 6px;
     transition: background 120ms ease-out;
-}
-
-preferencesgroup row:first-child {
-    border-radius: 8px 8px 0 0;
-}
-
-preferencesgroup row:last-child {
-    border-radius: 0 0 8px 8px;
 }
 
 preferencesgroup row:hover {
@@ -176,287 +101,268 @@ preferencesgroup row:hover {
 preferencesgroup row .title {
     font-weight: 400;
     font-size: 14px;
-    color: @ng_text_primary;
+    color: @ng_text;
 }
 
 preferencesgroup row .subtitle {
     font-size: 12px;
-    color: @ng_text_secondary;
+    color: @ng_text_dim;
 }
 
-/* ============================================================================
- * ボタン
- * ============================================================================ */
+/* ---- ボタン（丸っこく） ---- */
 button {
     background: rgba(255, 255, 255, 0.9);
-    border: 1px solid @ng_stroke_strong;
-    border-radius: 4px;
-    padding: 6px 14px;
-    min-height: 32px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 10px;
+    padding: 8px 20px;
+    min-height: 36px;
     font-weight: 500;
-    color: @ng_text_primary;
-    transition: background 100ms ease-out,
-                border-color 100ms ease-out,
-                transform 80ms ease-out;
+    color: @ng_text;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    transition: background 120ms ease-out,
+                border-color 120ms ease-out,
+                transform 100ms ease-out,
+                box-shadow 120ms ease-out;
 }
 
 button:hover {
-    background: rgba(249, 249, 249, 1);
-    border-color: rgba(0, 0, 0, 0.22);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    border-color: rgba(0,0,0,0.12);
 }
 
 button:active {
-    background: rgba(240, 240, 240, 1);
-    transform: scale(0.98);
-}
-
-button:disabled {
-    color: @ng_text_disabled;
-    background: rgba(249, 249, 249, 0.5);
-    border-color: rgba(0, 0, 0, 0.06);
+    transform: scale(0.97);
 }
 
 button.suggested-action {
     background: @ng_accent;
     border-color: @ng_accent;
-    color: @ng_accent_text;
-}
-
-button.suggested-action:hover {
-    background: @ng_accent_hover;
-    border-color: @ng_accent_hover;
-}
-
-button.suggested-action:active {
-    background: @ng_accent_pressed;
-    border-color: @ng_accent_pressed;
-}
-
-button.destructive-action {
-    background: @ng_danger;
-    border-color: @ng_danger;
     color: white;
 }
 
-button.flat {
-    background: transparent;
-    border-color: transparent;
-}
+button.suggested-action:hover { background: @ng_accent_hover; }
 
-button.flat:hover {
-    background: rgba(0, 0, 0, 0.05);
-}
+button.destructive-action { background: @ng_danger; border-color: @ng_danger; color: white; }
 
-/* 丸ボタン (WinUI の pill button) */
+button.flat { background: transparent; border-color: transparent; box-shadow: none; }
+button.flat:hover { background: rgba(0,0,0,0.05); }
+
 button.pill {
-    border-radius: 16px;
-    padding: 6px 20px;
+    border-radius: 999px;
+    padding: 8px 24px;
 }
 
-/* ============================================================================
- * スイッチ (WinUI ToggleSwitch)
- * ============================================================================ */
-switch {
-    background: rgba(0, 0, 0, 0.30);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    border-radius: 12px;
-    min-width: 40px;
-    min-height: 20px;
-    transition: background 180ms cubic-bezier(0.2, 0.0, 0, 1);
+/* ---- 入力欄（丸っこく） ---- */
+entry, spinbutton, textview text {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 10px;
+    padding: 10px 14px;
+    min-height: 36px;
+    color: @ng_text;
+    transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
 }
 
-switch:checked {
-    background: @ng_accent;
+entry:focus, spinbutton:focus {
     border-color: @ng_accent;
+    box-shadow: 0 0 0 3px alpha(@ng_accent, 0.18);
+    outline: none;
 }
+
+/* ---- スイッチ（丸っこく） ---- */
+switch {
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 999px;
+    min-width: 48px;
+    min-height: 26px;
+    transition: background 200ms cubic-bezier(0.2, 0.0, 0, 1);
+}
+
+switch:checked { background: @ng_accent; }
 
 switch > slider {
     background: white;
     border-radius: 999px;
-    min-width: 12px;
-    min-height: 12px;
+    min-width: 20px;
+    min-height: 20px;
     margin: 3px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
-    transition: margin 180ms cubic-bezier(0.2, 0.0, 0, 1);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    transition: margin 200ms cubic-bezier(0.2, 0.0, 0, 1);
 }
 
-switch:checked > slider {
-    margin-left: 23px;
-}
+switch:checked > slider { margin-left: 25px; }
 
-/* ============================================================================
- * セグメントコントロール (WinUI Segmented)
- * ============================================================================ */
+/* ---- セグメント ---- */
 .ngeos-segmented {
-    background: rgba(0, 0, 0, 0.04);
-    border: 1px solid @ng_stroke;
-    border-radius: 6px;
-    padding: 2px;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 12px;
+    padding: 3px;
 }
 
 button.ngeos-segment {
     background: transparent;
     border: none;
-    border-radius: 4px;
-    padding: 6px 16px;
+    border-radius: 9px;
+    padding: 8px 18px;
+    min-height: 30px;
+    box-shadow: none;
     font-weight: 400;
-    min-height: 28px;
-    transition: background 140ms ease-out, transform 100ms ease-out;
-}
-
-button.ngeos-segment:hover {
-    background: rgba(0, 0, 0, 0.04);
+    transition: background 160ms ease-out, box-shadow 160ms ease-out;
 }
 
 button.ngeos-segment:checked {
     background: white;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.10);
     font-weight: 600;
 }
 
-/* ============================================================================
- * 入力欄
- * ============================================================================ */
-entry, spinbutton, textview text {
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid @ng_stroke_strong;
-    border-bottom: 2px solid @ng_stroke_strong;
-    border-radius: 4px;
-    padding: 6px 10px;
-    min-height: 32px;
-    color: @ng_text_primary;
-    transition: border-color 120ms ease-out, background 120ms ease-out;
-}
-
-entry:focus, spinbutton:focus {
-    border-bottom-color: @ng_accent;
-    background: white;
-    outline: none;
-}
-
-/* ============================================================================
- * スクロールバー
- * ============================================================================ */
-scrollbar slider {
-    background: rgba(0, 0, 0, 0.20);
-    border-radius: 999px;
-    min-width: 6px;
-    min-height: 6px;
-    transition: background 120ms ease-out;
-}
-
-scrollbar slider:hover {
-    background: rgba(0, 0, 0, 0.40);
-}
-
-/* ============================================================================
- * ポップオーバー / メニュー
- * ============================================================================ */
+/* ---- ポップオーバー ---- */
 popover, menu {
-    background: rgba(249, 249, 249, 0.98);
+    background: rgba(250, 250, 252, 0.98);
     border: 1px solid @ng_stroke;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.14);
     padding: 4px;
 }
 
 popover modelbutton {
-    border-radius: 4px;
-    padding: 8px 12px;
+    border-radius: 8px;
+    padding: 10px 14px;
     transition: background 100ms ease-out;
 }
 
-popover modelbutton:hover {
-    background: rgba(0, 0, 0, 0.05);
-}
+popover modelbutton:hover { background: rgba(0,0,0,0.05); }
 
-/* ============================================================================
- * ダイアログ
- * ============================================================================ */
+/* ---- ダイアログ ---- */
 window.dialog {
-    border-radius: 8px;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.24);
+    border-radius: 18px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.20);
 }
 
-/* ============================================================================
- * アニメーション: ページ遷移
- * ============================================================================ */
-navigationview stack {
-    transition: opacity 200ms ease-out, transform 200ms cubic-bezier(0.2, 0.0, 0, 1);
+/* ---- サイドバー ---- */
+.navigation-sidebar row {
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 2px 4px;
+    transition: background 120ms ease-out;
 }
 
-/* ============================================================================
- * セクション見出し
- * ============================================================================ */
-.ngeos-section-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: @ng_text_primary;
-    padding: 12px 4px 4px 4px;
-    letter-spacing: 0.1px;
+.navigation-sidebar row:hover { background: rgba(0,0,0,0.04); }
+.navigation-sidebar row:selected { background: rgba(0,0,0,0.06); }
+.navigation-sidebar row:selected .navigation-icon { color: @ng_accent; }
+.navigation-sidebar row:selected label { font-weight: 600; }
+
+/* ---- スクロールバー ---- */
+scrollbar slider {
+    background: rgba(0,0,0,0.20);
+    border-radius: 999px;
+    min-width: 8px;
+    min-height: 8px;
 }
 
-.ngeos-page-title {
-    font-size: 28px;
-    font-weight: 600;
-    color: @ng_text_primary;
-    letter-spacing: -0.2px;
-    padding: 8px 0 16px 0;
-}
+scrollbar slider:hover { background: rgba(0,0,0,0.40); }
 
+/* ---- 値・見出し ---- */
 .ngeos-value {
-    color: @ng_text_secondary;
+    color: @ng_text_dim;
     font-variant-numeric: tabular-nums;
     font-size: 14px;
 }
 
-/* ============================================================================
- * Mica 効果 (CSS で模擬)
- * ============================================================================ */
-.mica-background {
-    background: linear-gradient(135deg,
-        rgba(243, 243, 243, 0.95) 0%,
-        rgba(232, 232, 232, 0.92) 100%);
+.ngeos-page-title {
+    margin: 8px 4px 16px 4px;
 }
 
-/* ============================================================================
- * ダークモード
- * ============================================================================ */
-window.background.dark,
-@media (prefers-color-scheme: dark) {
-    /* ダークモードは gsettings の prefer-dark で切り替わる */
+.ngeos-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 16px 4px 4px 4px;
 }
 
-/* ============================================================================
- * アニメーション定数 (必要に応じて)
- * ============================================================================ */
-@keyframes ngeos-fade-in {
-    from { opacity: 0; }
-    to   { opacity: 1; }
+.ngeos-vol-btn {
+    border-radius: 999px;
+    min-width: 36px;
+    min-height: 36px;
+    font-size: 18px;
 }
 
-@keyframes ngeos-slide-up {
-    from { opacity: 0; transform: translateY(8px); }
+/* ---- アニメーション（ほんのり） ---- */
+@keyframes ngeos-rise {
+    from { opacity: 0; transform: translateY(6px); }
     to   { opacity: 1; transform: translateY(0); }
 }
 
-.animate-fade-in {
-    animation: ngeos-fade-in 200ms ease-out;
-}
-
-.animate-slide-up {
-    animation: ngeos-slide-up 240ms cubic-bezier(0.2, 0.0, 0, 1);
+.card, preferencesgroup {
+    animation: ngeos-rise 240ms cubic-bezier(0.2, 0.0, 0, 1);
 }
 CSSEOF
 
-# シンボリックリンク (旧 liquid-glass.css を参照しているアプリのため)
-ln -sf /usr/share/ngeos/css/fluent.css /usr/share/ngeos/css/liquid-glass.css
+# ============================================================================
+# 2. GTK テーマとして登録
+# ============================================================================
+cat > /usr/share/themes/NgeOS-Fluent/index.theme << 'EOF'
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=NgeOS Fluent
+Comment=WinUI 3 inspired theme for NgeOS
+Encoding=UTF-8
 
-cat > /usr/local/bin/ngeos-apply-fluent << 'EOF'
-#!/bin/bash
-GTK4_DIR="$HOME/.config/gtk-4.0"
-mkdir -p "$GTK4_DIR"
-echo '@import url("/usr/share/ngeos/css/fluent.css");' > "$GTK4_DIR/gtk.css"
-echo "Fluent テーマを適用しました。アプリを再起動してください。"
+[X-GNOME-Metatheme]
+GtkTheme=NgeOS-Fluent
+IconTheme=Adwaita
+CursorTheme=Adwaita
+ButtonLayout=:minimize,maximize,close
 EOF
-chmod +x /usr/local/bin/ngeos-apply-fluent
+
+cat > /usr/share/themes/NgeOS-Fluent/gtk-4.0/gtk.css << 'EOF'
+@import url("/usr/share/ngeos/css/ngeos.css");
+EOF
+
+cat > /usr/share/themes/NgeOS-Fluent/gtk-3.0/gtk.css << 'EOF'
+@import url("/usr/share/ngeos/css/ngeos.css");
+EOF
+
+# ============================================================================
+# 3. システムデフォルト
+# ============================================================================
+cat > /etc/gtk-4.0/settings.ini << 'EOF'
+[Settings]
+gtk-theme-name=NgeOS-Fluent
+gtk-icon-theme-name=Adwaita
+gtk-font-name=Noto Sans CJK JP 10
+EOF
+
+cat > /etc/gtk-3.0/settings.ini << 'EOF'
+[Settings]
+gtk-theme-name=NgeOS-Fluent
+gtk-icon-theme-name=Adwaita
+gtk-font-name=Noto Sans CJK JP 10
+EOF
+
+# ============================================================================
+# 4. skel + 既存ユーザーへ即時適用
+# ============================================================================
+for d in /etc/skel /home/setup /root; do
+    [ -d "$d" ] || continue
+    mkdir -p "$d/.config/gtk-4.0" "$d/.config/gtk-3.0"
+    cat > "$d/.config/gtk-4.0/gtk.css" << 'EOF'
+@import url("/usr/share/themes/NgeOS-Fluent/gtk-4.0/gtk.css");
+EOF
+    cat > "$d/.config/gtk-3.0/gtk.css" << 'EOF'
+@import url("/usr/share/themes/NgeOS-Fluent/gtk-3.0/gtk.css");
+EOF
+done
+
+# ============================================================================
+# 5. 旧 liquid-glass.css 参照を削除（互換のため空ファイル）
+# ============================================================================
+cat > /usr/share/ngeos/css/fluent.css << 'EOF'
+@import url("/usr/share/ngeos/css/ngeos.css");
+EOF
+
+cat > /usr/share/ngeos/css/rounder.css << 'EOF'
+/* Merged into ngeos.css */
+EOF
+
+echo "[OK] NgeOS-Fluent GTK theme installed"
+echo "=== 35-theme.sh done ==="
