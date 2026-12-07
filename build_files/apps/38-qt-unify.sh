@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
+mkdir -p /etc/environment.d
+
 dnf5 install -y --skip-broken \
     qt5ct qt6ct kvantum kvantum-qt5 \
     qt5-qtstyleplugins adwaita-qt5 adwaita-qt6 \
