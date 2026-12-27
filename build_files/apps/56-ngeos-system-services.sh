@@ -44,47 +44,83 @@ fi
 # ----------------------------------------------------------------------------
 # 3. ClamAV リアルタイム保護（clamd + clamonacc）
 # ----------------------------------------------------------------------------
-dnf5 install -y --skip-broken clamav clamav-update clamd 2>/dev/null || \
-    dnf install -y --skip-broken clamav clamav-update clamd 2>/dev/null || true
-mkdir -p /var/lib/clamav /var/log/clamav /etc/clamd.d
-if [ ! -f /etc/clamd.d/scan.conf ]; then
-    cat > /etc/clamd.d/scan.conf << 'EOF'
+dnf5 install -y --skip-broken clamav clamav-update clamav-freshclam clamd 2>/dev/null || \
+    dnf install -y --skip-broken clamav clamav-update clamav-freshclam clamd 2>/dev/null || true
+mkdir -p /var/lib/clamav /var/log/clamav /etc/clamd.d /var/lib/ngeos/quarantine
+
+# clamd 用の設定（Fedora 同梱のサンプルに依存せず、常に有効な設定を書き込む）
+cat > /etc/clamd.d/scan.conf << 'EOF'
+# NgeOS ClamAV daemon configuration (scan profile)
+Foreground yes
 LogFile /var/log/clamav/clamd.log
 LogTime yes
+LogFileMaxSize 10M
+PidFile /run/clamd.scan/clamd.pid
+DatabaseDirectory /var/lib/clamav
 LocalSocket /run/clamd.scan/clamd.sock
+LocalSocketGroup clamscan
+LocalSocketMode 660
 FixStaleSocket yes
-TCPSocket 3310
-TCPAddr 127.0.0.1
 User clamscan
-ScanOnAccess yes
+MaxThreads 4
+ExcludePath ^/proc/
+ExcludePath ^/sys/
+ExcludePath ^/dev/
 OnAccessIncludePath /home
 OnAccessIncludePath /tmp
 OnAccessExcludePath /proc
 OnAccessExcludePath /sys
+OnAccessExcludePath /dev
+OnAccessExcludeUname clamscan
 OnAccessPrevention yes
 OnAccessExtraScanning yes
 EOF
+chmod 0644 /etc/clamd.d/scan.conf
+
+# clamd は clamscan ユーザーで動くため、ログディレクトリの所有者を合わせる
+if id clamscan >/dev/null 2>&1; then
+    chown clamscan:clamscan /var/log/clamav 2>/dev/null || true
 fi
+chmod 0755 /var/log/clamav 2>/dev/null || true
+
+# 実行時ディレクトリを確実に作る（Fedora 同梱の virusgroup 依存を上書き）
+cat > /etc/tmpfiles.d/ngeos-clamav.conf << 'EOF'
+d /var/log/clamav 0755 clamscan clamscan -
+EOF
+cat > /etc/tmpfiles.d/clamd.scan.conf << 'EOF'
+d /run/clamd.scan 0750 clamscan clamscan -
+EOF
+
+# clamd@scan は Foreground yes で動かすため Type=simple に固定
+mkdir -p /etc/systemd/system/clamd@scan.service.d
+cat > /etc/systemd/system/clamd@scan.service.d/ngeos.conf << 'EOF'
+[Service]
+Type=simple
+PIDFile=
+EOF
+
 if [ -f /usr/lib/systemd/system/clamd@.service ]; then
     systemctl enable "clamd@scan.service" 2>/dev/null || true
 fi
-cat > /etc/systemd/system/clamonacc.service << 'EOF'
+
+CLAMONACC_BIN="$(command -v clamonacc || echo /usr/sbin/clamonacc)"
+cat > /etc/systemd/system/clamonacc.service << EOF
 [Unit]
 Description=ClamAV on-access scanner (NgeOS realtime protection)
-After=clamd@scan.service
+Documentation=man:clamonacc(8) man:clamd.conf(5)
+After=clamd@scan.service network-online.target
 Requires=clamd@scan.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/clamonacc -F --fdpass --move=/var/lib/ngeos/quarantine
+ExecStart=$CLAMONACC_BIN -F --fdpass --config-file=/etc/clamd.d/scan.conf --move=/var/lib/ngeos/quarantine
 Restart=on-failure
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 EOF
-mkdir -p /var/lib/ngeos/quarantine
-chmod 750 /var/lib/ngeos/quarantine 2>/dev/null || true
+chmod 0750 /var/lib/ngeos/quarantine 2>/dev/null || true
 systemctl enable clamonacc.service 2>/dev/null || true
 systemctl enable clamav-freshclam.service 2>/dev/null || true
 

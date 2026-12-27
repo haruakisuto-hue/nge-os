@@ -539,11 +539,17 @@ if [ "{self.chosen_tz}" != "UTC" ]; then
     ln -sf /usr/share/zoneinfo/{self.chosen_tz} /etc/localtime
     echo "{self.chosen_tz}" > /etc/timezone
 fi
-# ユーザー言語設定（初期 en_US）
+# ユーザー言語設定（システムの /etc/locale.conf に合わせる）
 mkdir -p "/home/{self.username}/.config/environment.d"
-cat > "/home/{self.username}/.config/environment.d/50-locale.conf" << 'LEOF'
-LANG=en_US.UTF-8
-LANGUAGE=en_US:en
+CUR_LANG=$(grep -E '^LANG=' /etc/locale.conf 2>/dev/null | tail -n 1 | cut -d= -f2- | tr -d '\"')
+[ -z "$CUR_LANG" ] && CUR_LANG=en_US.UTF-8
+case "$CUR_LANG" in
+    ja*) CUR_LANGUAGE=ja_JP:ja ;;
+    *)   CUR_LANGUAGE=en_US:en ;;
+esac
+cat > "/home/{self.username}/.config/environment.d/50-locale.conf" << LEOF
+LANG=$CUR_LANG
+LANGUAGE=$CUR_LANGUAGE
 LEOF
 # 自動ログイン
 if [ "{autologin}" = "true" ]; then

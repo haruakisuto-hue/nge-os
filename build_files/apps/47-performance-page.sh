@@ -4,6 +4,7 @@ set -euo pipefail
 cat << 'PYEOF' > /usr/lib/ngeos/panel/performance.py
 """パフォーマンス — 電源プロファイル・CPU・温度・負荷"""
 import os
+import shutil
 import subprocess
 import threading
 import gi
@@ -14,26 +15,84 @@ from gi.repository import Gtk, Adw, GLib
 from panel.common import BasePage, IS_JA, run, run_async, pkexec_run
 
 
+def _dbus_get_power_profile():
+    """power-profiles-daemon / tuned-ppd から D-Bus で現在のプロファイルを取得"""
+    commands = (
+        ["busctl", "get-property", "net.hadess.PowerProfiles",
+         "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles",
+         "ActiveProfile"],
+        ["gdbus", "call", "--system", "--dest", "net.hadess.PowerProfiles",
+         "--object-path", "/net/hadess/PowerProfiles",
+         "--method", "org.freedesktop.DBus.Properties.Get",
+         "net.hadess.PowerProfiles", "ActiveProfile"],
+    )
+    for cmd in commands:
+        if not shutil.which(cmd[0]):
+            continue
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+        except Exception:
+            continue
+        if r.returncode != 0:
+            continue
+        out = (r.stdout or "").strip()
+        for name in ("power-saver", "balanced", "performance"):
+            if name in out:
+                return name
+    return None
+
+
 def get_power_profile():
     """現在の電源プロファイル"""
-    return run("powerprofilesctl get 2>/dev/null", "balanced")
+    if shutil.which("powerprofilesctl"):
+        out = run("powerprofilesctl get 2>/dev/null", "").strip()
+        if out:
+            return out
+    dbus = _dbus_get_power_profile()
+    if dbus:
+        return dbus
+    if shutil.which("tuned-adm"):
+        out = run("tuned-adm active 2>/dev/null", "")
+        if "powersave" in out:
+            return "power-saver"
+        if "throughput-performance" in out or "performance" in out:
+            return "performance"
+        if "balanced" in out:
+            return "balanced"
+    return "balanced"
+
+
+def power_profiles_available():
+    """電源プロファイルを操作できるサービスがあるか"""
+    if shutil.which("powerprofilesctl") or shutil.which("tuned-adm"):
+        return True
+    if _dbus_get_power_profile():
+        return True
+    for path in (
+        "/usr/lib/systemd/system/tuned-ppd.service",
+        "/usr/lib/systemd/system/power-profiles-daemon.service",
+        "/etc/systemd/system/tuned-ppd.service",
+        "/etc/systemd/system/power-profiles-daemon.service",
+    ):
+        if os.path.exists(path):
+            return True
+    return False
 
 
 def list_power_profiles():
     """利用可能な電源プロファイル"""
-    out = run("powerprofilesctl list 2>/dev/null", "")
-    profiles = []
-    for line in out.splitlines():
-        stripped = line.strip()
-        # "  performance:" のような行
-        if stripped.endswith(":") and not stripped.startswith("*"):
-            profiles.append(stripped[:-1].strip())
-        elif stripped.startswith("*") and stripped.endswith(":"):
-            profiles.append(stripped[1:].strip()[:-1].strip())
-    # フォールバック
-    if not profiles:
-        profiles = ["power-saver", "balanced", "performance"]
-    return profiles
+    if shutil.which("powerprofilesctl"):
+        out = run("powerprofilesctl list 2>/dev/null", "")
+        profiles = []
+        for line in out.splitlines():
+            stripped = line.strip()
+            if stripped.endswith(":") and not stripped.startswith("*"):
+                profiles.append(stripped[:-1].strip())
+            elif stripped.startswith("*") and stripped.endswith(":"):
+                profiles.append(stripped[1:].strip()[:-1].strip())
+        if profiles:
+            return profiles
+    return ["power-saver", "balanced", "performance"]
 
 
 def get_cpu_info():
@@ -164,6 +223,17 @@ class PerformancePage(BasePage):
         )
 
         current = get_power_profile()
+
+        if not power_profiles_available():
+            row = Adw.ActionRow()
+            row.set_title("電源管理サービスが見つかりません" if IS_JA
+                          else "Power management service not found")
+            row.set_subtitle("sudo dnf install tuned-ppd" if IS_JA
+                             else "sudo dnf install tuned-ppd")
+            row.add_prefix(Gtk.Image.new_from_icon_name("dialog-warning-symbolic"))
+            grp.add(row)
+            return
+
         profiles = [
             ("power-saver", "省電力" if IS_JA else "Power saver"),
             ("balanced",    "バランス" if IS_JA else "Balanced"),
@@ -182,20 +252,56 @@ class PerformancePage(BasePage):
             grp.add(row)
 
     def _set_power(self, profile):
-        try:
-            r = subprocess.run(
-                ["pkexec", "powerprofilesctl", "set", profile],
-                capture_output=True, text=True, timeout=15,
-            )
+        commands = []
+        ppdctl = shutil.which("powerprofilesctl")
+        if ppdctl:
+            commands.append(["pkexec", ppdctl, "set", profile])
+        # power-profiles-daemon と tuned-ppd の両方が使える D-Bus API
+        set_args = ["busctl", "set-property", "net.hadess.PowerProfiles",
+                    "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles",
+                    "ActiveProfile", "s", profile]
+        commands.append(set_args)
+        commands.append(["pkexec"] + set_args)
+
+        err = ""
+        for cmd in commands:
+            if not shutil.which(cmd[0]):
+                continue
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+            except Exception as e:
+                err = str(e)
+                continue
             if r.returncode == 0:
                 self.toast(f"電源プロファイルを {profile} に変更" if IS_JA
                            else f"Power profile set to {profile}")
                 GLib.timeout_add(500, self._reload_page)
-            else:
+                return
+            err = (r.stderr or r.stdout or "").strip()[:80]
+
+        # TuneD 直接操作へのフォールバック
+        tuned = shutil.which("tuned-adm")
+        if tuned:
+            tuned_profile = {
+                "power-saver": "powersave",
+                "balanced": "balanced",
+                "performance": "throughput-performance",
+            }.get(profile, profile)
+            try:
+                r = subprocess.run(["pkexec", tuned, "profile", tuned_profile],
+                                   capture_output=True, text=True, timeout=20)
+                if r.returncode == 0:
+                    self.toast(f"電源プロファイルを {profile} に変更" if IS_JA
+                               else f"Power profile set to {profile}")
+                    GLib.timeout_add(500, self._reload_page)
+                    return
                 err = (r.stderr or r.stdout or "").strip()[:80]
-                self.toast(f"エラー: {err}")
-        except Exception as e:
-            self.toast(f"エラー: {e}")
+            except Exception as e:
+                err = str(e)
+
+        self.toast(f"エラー: {err}" if err
+                   else ("電源プロファイルを変更できません" if IS_JA
+                         else "Could not change power profile"))
 
     # ==================================================================
     # CPU
@@ -375,7 +481,7 @@ PATCH_EOF
 python3 -m py_compile /usr/lib/ngeos/panel/common.py || \
     echo "[ERROR] common.py 構文エラー"
 
-# power-profiles-daemon が入っていなければ
-dnf5 install -y --skip-broken power-profiles-daemon 2>/dev/null || true
+# power-profiles-daemon が入っていなければ tuned-ppd を入れる
+dnf5 install -y --skip-broken tuned-ppd 2>/dev/null || true
 
 echo "=== 47-performance-page.sh done ==="

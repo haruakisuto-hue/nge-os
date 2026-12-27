@@ -2,11 +2,18 @@
 set -euo pipefail
 
 # ============================================================================
-# 1. power-profiles-daemon を確実にインストール
+# 1. 電源プロファイル（Fedora は tuned-ppd が既定。PPD と競合させない）
 # ============================================================================
-dnf5 install -y power-profiles-daemon 2>/dev/null || \
+if ! rpm -q tuned-ppd >/dev/null 2>&1 && ! rpm -q power-profiles-daemon >/dev/null 2>&1; then
     dnf5 install -y tuned-ppd 2>/dev/null || \
-    echo "[WARN] power-profiles-daemon / tuned-ppd が入手できません"
+        dnf5 install -y power-profiles-daemon 2>/dev/null || \
+        echo "[WARN] tuned-ppd / power-profiles-daemon が入手できません"
+fi
+if rpm -q tuned-ppd >/dev/null 2>&1; then
+    systemctl enable tuned.service tuned-ppd.service 2>/dev/null || true
+elif rpm -q power-profiles-daemon >/dev/null 2>&1; then
+    systemctl enable power-profiles-daemon.service 2>/dev/null || true
+fi
 
 # ============================================================================
 # 2. system.py の import GLib 漏れを修正
@@ -54,99 +61,14 @@ python3 -m py_compile /usr/lib/ngeos/panel/system.py || \
     echo "[ERROR] system.py 構文エラー"
 
 # ============================================================================
-# 3. performance.py の powerprofilesctl 呼び出しを堅牢化
+# 3. performance.py の構文チェック
+#    （電源プロファイルは powerprofilesctl / D-Bus / tuned-adm に対応済み）
 # ============================================================================
-python3 << 'PYEOF'
-import os
-
-path = "/usr/lib/ngeos/panel/performance.py"
-if not os.path.exists(path):
-    print("[SKIP] performance.py not found")
-    raise SystemExit(0)
-
-with open(path) as f:
-    content = f.read()
-
-# pkexec でコマンドが見つからない問題の修正
-old_set_power = '''    def _set_power(self, profile):
-        try:
-            r = subprocess.run(
-                ["pkexec", "powerprofilesctl", "set", profile],
-                capture_output=True, text=True, timeout=15,
-            )
-            if r.returncode == 0:
-                self.toast(f"電源プロファイルを {profile} に変更" if IS_JA
-                           else f"Power profile set to {profile}")
-                GLib.timeout_add(500, self._reload_page)
-            else:
-                err = (r.stderr or r.stdout or "").strip()[:80]
-                self.toast(f"エラー: {err}")
-        except Exception as e:
-            self.toast(f"エラー: {e}")'''
-
-new_set_power = '''    def _set_power(self, profile):
-        # フルパスを取得（pkexec は PATH を通さないため）
-        import shutil
-        ppdctl = shutil.which("powerprofilesctl") or "/usr/bin/powerprofilesctl"
-        if not os.path.exists(ppdctl):
-            self.toast("power-profiles-daemon がインストールされていません" if IS_JA
-                       else "power-profiles-daemon is not installed")
-            return
-
-        try:
-            r = subprocess.run(
-                ["pkexec", ppdctl, "set", profile],
-                capture_output=True, text=True, timeout=15,
-            )
-            if r.returncode == 0:
-                self.toast(f"電源プロファイルを {profile} に変更" if IS_JA
-                           else f"Power profile set to {profile}")
-                GLib.timeout_add(500, self._reload_page)
-            else:
-                err = (r.stderr or r.stdout or "").strip()[:80]
-                self.toast(f"エラー: {err}")
-        except Exception as e:
-            self.toast(f"エラー: {e}")'''
-
-if old_set_power in content:
-    content = content.replace(old_set_power, new_set_power)
-    print("[OK] performance.py _set_power fixed")
-
-# 起動時の powerprofilesctl 存在チェックを追加
-old_build_power = '''        current = get_power_profile()
-        profiles = [
-            ("power-saver", "省電力" if IS_JA else "Power saver"),
-            ("balanced",    "バランス" if IS_JA else "Balanced"),
-            ("performance", "パフォーマンス" if IS_JA else "Performance"),
-        ]'''
-
-new_build_power = '''        import shutil
-        if not shutil.which("powerprofilesctl"):
-            row = Adw.ActionRow()
-            row.set_title("power-profiles-daemon が見つかりません" if IS_JA
-                          else "power-profiles-daemon not found")
-            row.set_subtitle("sudo dnf install power-profiles-daemon" if IS_JA
-                             else "sudo dnf install power-profiles-daemon")
-            row.add_prefix(Gtk.Image.new_from_icon_name("dialog-warning-symbolic"))
-            grp.add(row)
-            return
-
-        current = get_power_profile()
-        profiles = [
-            ("power-saver", "省電力" if IS_JA else "Power saver"),
-            ("balanced",    "バランス" if IS_JA else "Balanced"),
-            ("performance", "パフォーマンス" if IS_JA else "Performance"),
-        ]'''
-
-if old_build_power in content:
-    content = content.replace(old_build_power, new_build_power)
-    print("[OK] performance.py build_power fixed")
-
-with open(path, "w") as f:
-    f.write(content)
-PYEOF
-
-python3 -m py_compile /usr/lib/ngeos/panel/performance.py || \
-    echo "[ERROR] performance.py 構文エラー"
+if [ -f /usr/lib/ngeos/panel/performance.py ]; then
+    python3 -m py_compile /usr/lib/ngeos/panel/performance.py || \
+        echo "[ERROR] performance.py 構文エラー"
+else
+    echo "[SKIP] performance.py not found"
+fi
 
 echo "=== 49-fix-system-and-power.sh done ==="
