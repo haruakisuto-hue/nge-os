@@ -27,7 +27,9 @@ Ngeの略としては
 * **Windows アプリ・ゲーム対応**：Wine / Winetricks と用途別プレフィックス管理、および Flathub / ストア経由の Steam によるゲームプレイに対応。
 * **コンテナ & OS 開発**：Podman（Docker 互換）・Distrobox・Git を整備し、隔離環境での開発や OS イメージ作成を支援。
 * **Aurora UI テーマ**：全 GTK4 / GTK3 アプリ共通の独自テーマ。角丸ガラス調のカード、アクセント連動の配色、ライト／ダーク自動切替、そして上品なモーション（カードのライズ、スイッチのスプリング、ポップオーバーの出現、フォーカスグローなど）を備えています。モーション低減設定にも対応します。
-* **統合設定アプリ（NgeOS コントロールパネル）**：システム・パフォーマンス・Bluetooth・ネットワーク・個人用設定・デスクトップ・通知・アプリ権限・サウンド・アプリ・アカウント・時刻と言語・ゲーミング・アクセシビリティ・プライバシー・セキュリティ・アップデートの 17 ページを、検索付きサイドバーから操作できます。
+* **統合設定アプリ（NgeOS コントロールパネル）**：ホーム・システム・パフォーマンス・Bluetooth・ネットワーク・個人用設定・デスクトップ・通知・アプリ権限・サウンド・アプリ・アカウント・時刻と言語・ゲーミング・アクセシビリティ・プライバシー・Ngeセキュリティ・アップデート・便利ツール・自動化・ストレージの 21 ページを、検索付きサイドバーから操作できます。
+* **ホーム**：設定アプリを開くと最初に表示される概要ページ。バージョン・稼働時間・メモリ／ストレージ使用量・バッテリー、セキュリティとバックアップの状態をひと目で確認でき、よく使うページへすぐ移動できます。
+* **タスクマネージャー**：独自のタスクマネージャー。プロセスの検索・並び替え・終了／強制終了、CPU／メモリ使用率のライブグラフとコア別使用率、systemd サービスの開始／停止／再起動ができます。
 * **デスクトップ**：COSMIC のパネル位置・サイズ・自動非表示、すりガラス表示、ドック、壁紙の自動切り替えを設定できます。既定の壁紙・アクセントカラー・パネル設定は `/etc/skel` に同梱しています。
 * **インストーラー**：`disk_config/iso.toml` の Anaconda Web UI（言語選択・Asia/Tokyo・jp106）を NgeOS ロゴとダークテーマでブランド化しています。インストール後は `bootc switch` で NgeOS イメージを取得します。
 * **時刻同期**：起動直後に NTP（chrony）を有効化し、時刻を自動同期します。
@@ -36,6 +38,9 @@ Ngeの略としては
 * **Wine の更新**：設定アプリのゲーミングページから、Wine と Winetricks のバージョン確認・更新ができます。
 * **メンテナンス**：設定アプリのシステムページで、ディスクの健康状態（SMART）、直近のエラーログ、システム診断を確認できます。
 * **セキュリティ（ClamAV）**：`clamav-freshclam` による定義更新、手動／定期スキャン（`ngeos-clamscan.timer`）に対応。
+* **便利ツール**：設定アプリの「便利ツール」ページで、ホスト名の変更、起動時アプリの管理、既定のアプリ（Web ブラウザ／ファイルマネージャー）の変更、ホームフォルダのバックアップ作成と復元、ロック・ログアウト・再起動・シャットダウンのクイック操作、シャットダウンの予約ができます。
+* **自動化**：設定アプリの「自動化」ページで、週 1 回のクリーンアップ（サムネイル削除・未使用 Flatpak の整理）と毎日の Flatpak アプリ自動更新をオン／オフできます。今すぐ実行と実行ログの確認もできます。
+* **ストレージ**：設定アプリの「ストレージ」ページで、ディスク使用量、ホームフォルダの内訳、200 MB 以上の大きいファイル、ゴミ箱の内容確認と空にする操作ができます。
 
 ### 組み込みユーティリティ一覧
 
@@ -48,6 +53,7 @@ Ngeの略としては
 * **`ngeos-debian-store`**：Debian アプリストア（Synaptic 起動＆アプリ一覧への自動エクスポート）
 * **`ngeos-deb-installer`**：`.deb` パッケージ自動インストーラー
 * **`ngeos-wine-manager`**：Wine プレフィックス管理（初期化・`winecfg`・`winetricks`・`tar.zst` バックアップ）
+* **`ngeos-task-manager`**：タスクマネージャー（プロセス管理・CPU／メモリのライブグラフ・サービス管理）
 * **`ngeos-theme-manager`**：テーマカラー設定（ダーク／ライト基調・プリセットカラー・カスタム HEX）
 * **`ngeos-disk-health`**：ディスク寿命・健康診断（`smartctl`・`nvme`・`lsblk` / `df -h`）
 * **`ngeos-equalizer`**：オーディオイコライザー（プリセット・帯域別 dB 調整・EasyEffects 連携）
@@ -61,6 +67,9 @@ Ngeの略としては
 * **`ngeos-nightlight`**：ナイトライト＆色温度調整（`wlsunset` によるケルビン指定）
 * **`ngeos-cleaner`**：キャッシュ＆一時ファイル掃除（サムネイル・未使用 Flatpak ランタイム整理）
 * **`ngeos-window-helper`**：作業セット起動＆ディスプレイ確認
+* **`ngeos-msinfo`**：システム情報（Windows の msinfo32 相当）
+* **`ngeos-ver`**：NgeOS のバージョン情報（winver 相当、`ngever` でも起動）
+* **`ngeos-open-tweaks`**：COSMIC Tweaks の起動ツール
 
 ### 免責事項
 
@@ -85,7 +94,9 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **Windows Apps & Gaming**: Provides Wine / Winetricks, multi-prefix management, and gaming support via Steam.
 * **Containers & OS Development**: Includes Podman (Docker-compatible), Distrobox, and Git for isolated development and OS image workflows.
 * **Aurora UI Theme**: A single refined theme for every GTK4 / GTK3 app. It adds rounded glass cards, accent-aware colors, automatic light/dark switching, and subtle motion (card rise, switch spring, popover reveal, focus glow, and more), and respects reduced-motion settings.
-* **Unified Settings App (NgeOS Control Panel)**: 17 pages — System, Performance, Bluetooth, Network, Personalization, Desktop, Notifications, App Permissions, Sound, Apps, Accounts, Time & Language, Gaming, Accessibility, Privacy, Security, and Update — reachable from a searchable sidebar.
+* **Unified Settings App (NgeOS Control Panel)**: 21 pages — Home, System, Performance, Bluetooth, Network, Personalization, Desktop, Notifications, App Permissions, Sound, Apps, Accounts, Time & Language, Gaming, Accessibility, Privacy, Nge Security, Update, Extras, Automation, and Storage — reachable from a searchable sidebar.
+* **Home**: The first page when Settings opens. It shows the version, uptime, memory and storage usage, battery, and security and backup status at a glance, with shortcuts to common pages.
+* **Task Manager**: A custom task manager. Search, sort and end processes (or force end), see live CPU and memory graphs with per-core usage, and start, stop or restart systemd services.
 * **Desktop**: Configure the COSMIC panel position, size and auto-hide, translucent panel, dock, and wallpaper rotation. Default wallpaper, accent color and panel settings ship in `/etc/skel`.
 * **Installer**: The Anaconda Web UI in `disk_config/iso.toml` (language selection, Asia/Tokyo, jp106) is branded with the NgeOS logo and dark theme. After install, it runs `bootc switch` to fetch the NgeOS image.
 * **Time Sync**: Enables NTP (chrony) on boot and syncs the clock automatically.
@@ -94,6 +105,9 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **Wine Updates**: The Gaming page in Settings checks and updates Wine and Winetricks.
 * **Maintenance**: The System page in Settings shows disk health (SMART), recent error logs, and system diagnostics.
 * **Antivirus Protection (ClamAV)**: Enables signature updates via `clamav-freshclam`, on-demand scans, and daily scheduled scans (`ngeos-clamscan.timer`).
+* **Extras**: The Extras page in Settings lets you change the hostname, manage startup apps, change default apps (web browser / file manager), create and restore home folder backups, run quick actions (lock, log out, restart, shut down), and schedule a shutdown.
+* **Automation**: The Automation page in Settings turns weekly cleanup (thumbnails and unused Flatpak runtimes) and daily Flatpak app updates on or off. You can also run them now and view the logs.
+* **Storage**: The Storage page in Settings shows disk usage, a home folder breakdown, large files (200 MB and more), and lets you view or empty the Trash.
 
 ### Included Utilities
 
@@ -106,6 +120,7 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **`ngeos-debian-store`**: Debian App Store (Synaptic launcher with automatic desktop app export)
 * **`ngeos-deb-installer`**: Automatic `.deb` package installer via Distrobox
 * **`ngeos-wine-manager`**: Wine prefix manager (init, `winecfg`, `winetricks`, `tar.zst` backup)
+* **`ngeos-task-manager`**: Task Manager (process list, live CPU/memory graphs, and service management)
 * **`ngeos-theme-manager`**: Theme & color settings (dark/light mode, presets, and custom HEX colors)
 * **`ngeos-disk-health`**: Disk health & lifespan tool (`smartctl`, `nvme`, `lsblk` / `df -h`)
 * **`ngeos-equalizer`**: Audio equalizer (presets, band gain in dB, and EasyEffects integration)
@@ -119,6 +134,9 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **`ngeos-nightlight`**: Night light & color temperature tool (`wlsunset`)
 * **`ngeos-cleaner`**: Cache & cleanup utility (thumbnails and unused Flatpak runtimes)
 * **`ngeos-window-helper`**: Workset launcher & display/session inspection
+* **`ngeos-msinfo`**: System information (msinfo32 equivalent)
+* **`ngeos-ver`**: NgeOS version information (winver equivalent, also `ngever`)
+* **`ngeos-open-tweaks`**: Launcher for COSMIC Tweaks
 
 ### Disclaimer
 

@@ -94,8 +94,8 @@ def get_hardware_protection():
 
 
 class SecurityPage(BasePage):
-    TITLE = "Security"
-    TITLE_JA = "セキュリティ"
+    TITLE = "Nge Security"
+    TITLE_JA = "Ngeセキュリティ"
 
     def __init__(self, window, **kwargs):
         self._scanning = False
@@ -468,7 +468,7 @@ if '("security",' not in content:
     )
     content = content.replace(
         '("privacy",       "プライバシーとセキュリティ", "Privacy & security"),',
-        '("privacy",       "プライバシーとセキュリティ", "Privacy & security"),\n        ("security",      "セキュリティ",         "Security"),'
+        '("privacy",       "プライバシーとセキュリティ", "Privacy & security"),\n        ("security",      "Ngeセキュリティ",     "Nge Security"),'
     )
     content = content.replace(
         '"privacy":        "security-high-symbolic",',

@@ -2,6 +2,108 @@
   "schema": 1,
   "releases": [
     {
+      "version": "0.2.2",
+      "codename": "Aurora",
+      "date": "2026-12-27",
+      "title": {
+        "ja": "NgeOS 0.2.2 Aurora",
+        "en": "NgeOS 0.2.2 Aurora"
+      },
+      "summary": {
+        "ja": "設定アプリに「ホーム」ページを追加し、専用ツールをすべて使えるようにしました。",
+        "en": "Adds a Home page to Settings and makes every dedicated tool available."
+      },
+      "changes": [
+        {
+          "ja": "ホーム — 設定アプリの先頭に、PC の状態・おすすめの確認・よく使う設定への入口を表示",
+          "en": "Home — a new first page in Settings shows PC status, recommended checks and common settings"
+        },
+        {
+          "ja": "タスクマネージャー — プロセスの検索・並び替え・終了／強制終了、CPU／メモリ使用率のライブグラフ、systemd サービスの開始・停止・再起動を備えた独自ツールを追加",
+          "en": "Task Manager — new tool with process search, sort, end and force end, live CPU/memory graphs, and systemd service controls"
+        },
+        {
+          "ja": "専用ツール — ディスク健康診断・バッテリー健康診断・システム診断・ネットワーク診断・キャッシュ掃除・画面キャプチャ・ナイトライト・クリップボード履歴・作業セットなどを復旧",
+          "en": "Tools — restored disk health, battery health, system doctor, network check, cache cleaner, screen capture, night light, clipboard history, workspace helper and more"
+        },
+        {
+          "ja": "専用ツール — 統合ランチャー・統合ハブ Pro・ガイド画面・アップデート画面・システム更新管理・Wine プレフィックス管理・Debian ストアを復旧",
+          "en": "Tools — restored the all-in-one hub, hub Pro, guide screen, update screen, system manager, Wine prefix manager and Debian store"
+        },
+        {
+          "ja": "テーマカラー設定 — ダーク／ライト基調とアクセントカラーを変更する専用ツールを追加",
+          "en": "Theme Color Settings — new standalone tool for dark/light mode and accent colors"
+        },
+        {
+          "ja": "クリップボード履歴 — 操作ボタンが消えてしまう不具合を修正",
+          "en": "Clipboard History — fixed the action buttons disappearing"
+        },
+        {
+          "ja": "アップデート関連ツール — bootc を優先して状態確認・更新・ロールバックを行うよう改善",
+          "en": "Update tools — now prefer bootc for status, upgrade and rollback"
+        },
+        {
+          "ja": "ドキュメント — README に載っていた専用ツールと実際の構成が一致しました",
+          "en": "Docs — the dedicated tools listed in the README now match what the image includes"
+        }
+      ]
+    },
+    {
+      "version": "0.2.1",
+      "codename": "Aurora",
+      "date": "2026-12-27",
+      "title": {
+        "ja": "NgeOS 0.2.1 Aurora",
+        "en": "NgeOS 0.2.1 Aurora"
+      },
+      "summary": {
+        "ja": "設定アプリの安定性を高め、新しい「便利ツール」ページを追加しました。",
+        "en": "Improves the settings app stability and adds a new Extras page."
+      },
+      "changes": [
+        {
+          "ja": "設定アプリ — 右ペインが表示されない問題と実行時エラーを修正",
+          "en": "Settings app — fixed the blank content pane and a runtime error"
+        },
+        {
+          "ja": "Ngeセキュリティ — セキュリティの項目名を分かりやすく変更",
+          "en": "Nge Security — clearer name for the security section"
+        },
+        {
+          "ja": "便利ツール — ホスト名の変更、起動時アプリの管理、既定のアプリの変更",
+          "en": "Extras — change hostname, manage startup apps and default apps"
+        },
+        {
+          "ja": "便利ツール — ホームフォルダのバックアップ作成と一覧表示",
+          "en": "Extras — create and list home folder backups"
+        },
+        {
+          "ja": "便利ツール — ロック・ログアウト・再起動・シャットダウンのクイック操作",
+          "en": "Extras — quick actions for lock, logout, restart and shut down"
+        },
+        {
+          "ja": "自動化 — 週 1 回のクリーンアップと毎日のアプリ自動更新を設定・手動実行・ログ確認",
+          "en": "Automation — weekly cleanup and daily app updates with manual run and logs"
+        },
+        {
+          "ja": "ストレージ — ディスク使用量、ホームの内訳、大きいファイル、ゴミ箱の管理",
+          "en": "Storage — disk usage, home breakdown, large files and Trash management"
+        },
+        {
+          "ja": "デスクトップの壁紙設定 — 空のグループが重複していた表示を修正",
+          "en": "Desktop wallpaper settings — fixed a duplicate empty group"
+        },
+        {
+          "ja": "便利ツール — バックアップからの復元（ホームを上書きせず新しいフォルダへ展開）",
+          "en": "Extras — restore from backup (extracts to a new folder without overwriting home)"
+        },
+        {
+          "ja": "便利ツール — シャットダウンの予約（15 分・30 分・1 時間後）とキャンセル",
+          "en": "Extras — schedule a shutdown (15 minutes, 30 minutes, 1 hour) and cancel it"
+        }
+      ]
+    },
+    {
       "version": "0.2.0",
       "codename": "Aurora",
       "date": "2026-12-27",

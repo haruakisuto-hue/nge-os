@@ -19,9 +19,9 @@ echo "UTC" > /etc/timezone
 localedef --add-to-archive /usr/lib/locale/en_US.utf8 2>/dev/null || true
 localedef --add-to-archive /usr/lib/locale/ja_JP.utf8 2>/dev/null || true
 
-sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="NgeOS 0.2.0"/' /usr/lib/os-release
+sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="NgeOS 0.2.2"/' /usr/lib/os-release
 sed -i 's/^NAME=.*/NAME="NgeOS"/' /usr/lib/os-release
-sed -i 's/^VERSION=.*/VERSION="0.2.0 (Aurora)"/' /usr/lib/os-release
+sed -i 's/^VERSION=.*/VERSION="0.2.2 (Aurora)"/' /usr/lib/os-release
 grep -q '^VARIANT=' /usr/lib/os-release && \
     sed -i 's/^VARIANT=.*/VARIANT="NgeOS"/' /usr/lib/os-release || \
     echo 'VARIANT="NgeOS"' >> /usr/lib/os-release
@@ -33,10 +33,10 @@ if [ -f /etc/os-release ] && [ ! -L /etc/os-release ]; then
     cp /usr/lib/os-release /etc/os-release
 fi
 
-echo "NgeOS 0.2.0" > /etc/ngeos-version
+echo "NgeOS 0.2.2" > /etc/ngeos-version
 mkdir -p /usr/share/ngeos
 cat > /usr/share/ngeos/version << 'EOF'
-NGEOS_VERSION=0.2.0
+NGEOS_VERSION=0.2.2
 NGEOS_CODENAME=Aurora
 NGEOS_BASE=Fedora 44 (bootc)
 NGEOS_DESKTOP=COSMIC
