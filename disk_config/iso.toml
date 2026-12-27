@@ -1,0 +1,47 @@
+# NgeOS インストーラー ISO 設定（bootc-image-builder / anaconda-iso）
+# disk_config/iso-kde.toml と iso-gnome.toml を 1 つに統合したもの。
+#
+# インストーラー（Anaconda Web UI）は対話式で表示され、
+# 言語・キーボード・時刻・ネットワーク・ユーザー・インストール先を選べる。
+# インストール後は NgeOS 本体イメージへ bootc switch する。
+
+[customizations.installer.kickstart]
+contents = """
+# --- NgeOS installer defaults ---
+graphical
+lang ja_JP.UTF-8
+keyboard --vckeymap=jp106 --xlayouts='jp'
+timezone Asia/Tokyo --utc
+rootpw --lock
+selinux --enforcing
+eula --agreed
+
+# インストール先の既定（対話画面で変更可能）
+zerombr
+clearpart --none
+
+%post
+# インストール済みシステムを NgeOS 本体イメージへ切り替える
+bootc switch --mutate-in-place --transport registry ghcr.io/haruakisuto-hue/nge-os:latest
+%end
+"""
+
+[customizations.installer.modules]
+enable = [
+  "org.fedoraproject.Anaconda.Modules.Storage",
+  "org.fedoraproject.Anaconda.Modules.Runtime",
+  "org.fedoraproject.Anaconda.Modules.Network",
+  "org.fedoraproject.Anaconda.Modules.Security",
+  "org.fedoraproject.Anaconda.Modules.Services",
+  "org.fedoraproject.Anaconda.Modules.Users",
+  "org.fedoraproject.Anaconda.Modules.Timezone",
+  "org.fedoraproject.Anaconda.Modules.Localization"
+]
+
+disable = [
+  "org.fedoraproject.Anaconda.Modules.Subscription"
+]
+
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "20 GiB"

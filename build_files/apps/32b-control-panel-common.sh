@@ -128,8 +128,8 @@ def read_kv(path):
 def get_version_info():
     ver = read_kv("/usr/share/ngeos/version")
     return {
-        "version":  ver.get("NGEOS_VERSION", "0.1.2"),
-        "codename": ver.get("NGEOS_CODENAME", "Genesis"),
+        "version":  ver.get("NGEOS_VERSION", "0.2.0"),
+        "codename": ver.get("NGEOS_CODENAME", "Aurora"),
         "base":     ver.get("NGEOS_BASE", "Fedora 44 (bootc)"),
         "desktop":  ver.get("NGEOS_DESKTOP", "COSMIC"),
         "kernel":   platform.release(),

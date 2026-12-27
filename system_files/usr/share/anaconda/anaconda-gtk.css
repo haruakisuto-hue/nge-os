@@ -1,0 +1,29 @@
+/* NgeOS Aurora — legacy Anaconda (GTK) branding fallback */
+
+@define-color product_bg_color #0b1021;
+
+.logo-sidebar {
+    background-image: url('/usr/share/anaconda/pixmaps/sidebar-bg.png');
+    background-color: @product_bg_color;
+    background-repeat: repeat;
+}
+
+.logo {
+    background-image: url('/usr/share/anaconda/pixmaps/sidebar-logo.png');
+    background-position: 50% 20px;
+    background-repeat: no-repeat;
+    background-color: transparent;
+}
+
+.product-logo {
+    background-image: url('/usr/share/anaconda/pixmaps/sidebar-logo.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+}
+
+AnacondaSpokeWindow #nav-box {
+    background-color: @product_bg_color;
+    background-image: url('/usr/share/anaconda/pixmaps/topbar-bg.png');
+    background-repeat: repeat-x;
+    color: white;
+}

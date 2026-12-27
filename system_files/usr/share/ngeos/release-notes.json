@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "version": "0.2.0",
+      "codename": "Aurora",
+      "date": "2026-12-27",
+      "title": {
+        "ja": "NgeOS 0.2.0 Aurora",
+        "en": "NgeOS 0.2.0 Aurora"
+      },
+      "summary": {
+        "ja": "洗練された独自テーマ、完成した設定アプリ、ブランド付きインストーラーを備えたアップデートです。",
+        "en": "A refined custom theme, a complete settings app, and a branded installer."
+      },
+      "changes": [
+        {
+          "ja": "Aurora テーマ — 全 GTK アプリ共通の独自 UI と上品なアニメーション（ライト／ダーク自動切替）",
+          "en": "Aurora theme — one custom UI and refined motion for every GTK app (auto light/dark)"
+        },
+        {
+          "ja": "NgeOS コントロールパネル — 全 15 ページ、検索付きサイドバー、新デスクトップ設定",
+          "en": "NgeOS Control Panel — 15 pages, searchable sidebar, new Desktop settings"
+        },
+        {
+          "ja": "インストーラー — NgeOS ブランドの ISO インストーラー画面（日本語既定・対話式）",
+          "en": "Installer — NgeOS-branded ISO installer screen (Japanese defaults, interactive)"
+        },
+        {
+          "ja": "Wine の更新機能 — Wine / Winetricks のバージョン確認とワンクリック更新",
+          "en": "Wine updates — check versions and update Wine / Winetricks in one click"
+        },
+        {
+          "ja": "更新内容の表示 — オフラインのリリースノートを設定アプリと初回ウィザードに表示",
+          "en": "Release notes — offline update details shown in Settings and the welcome wizard"
+        },
+        {
+          "ja": "COSMIC デスクトップの既定設定 — NgeOS 壁紙、アクセントカラー、パネル／ドック設定",
+          "en": "COSMIC desktop defaults — NgeOS wallpaper, accent color, panel and dock settings"
+        }
+      ]
+    },
+    {
+      "version": "0.1.2",
+      "codename": "Genesis",
+      "date": "2026-08-01",
+      "title": {
+        "ja": "NgeOS 0.1.2 Genesis",
+        "en": "NgeOS 0.1.2 Genesis"
+      },
+      "summary": {
+        "ja": "最初のベータ版です。",
+        "en": "The first beta release."
+      },
+      "changes": [
+        {
+          "ja": "日本語ロケール・Fcitx5 + Mozc の完全対応",
+          "en": "Complete Japanese locale and Fcitx5 + Mozc support"
+        },
+        {
+          "ja": "コントロールパネルの統合（全設定を 1 か所に）",
+          "en": "Control Panel unified (all settings in one place)"
+        },
+        {
+          "ja": "Wine の日本語フォント自動セットアップ",
+          "en": "Automatic Japanese fonts setup for Wine"
+        }
+      ]
+    }
+  ]
+}

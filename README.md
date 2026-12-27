@@ -26,6 +26,15 @@ Ngeの略としては
 * **アプリ導入の選択肢**：COSMIC ストア（Flathub）に加え、Distrobox（`ngeos-deb`）を活用した Debian アプリストア（Synaptic）や `.deb` ダブルクリック導入にも対応。
 * **Windows アプリ・ゲーム対応**：Wine / Winetricks と用途別プレフィックス管理、および Flathub / ストア経由の Steam によるゲームプレイに対応。
 * **コンテナ & OS 開発**：Podman（Docker 互換）・Distrobox・Git を整備し、隔離環境での開発や OS イメージ作成を支援。
+* **Aurora UI テーマ**：全 GTK4 / GTK3 アプリ共通の独自テーマ。角丸ガラス調のカード、アクセント連動の配色、ライト／ダーク自動切替、そして上品なモーション（カードのライズ、スイッチのスプリング、ポップオーバーの出現、フォーカスグローなど）を備えています。モーション低減設定にも対応します。
+* **統合設定アプリ（NgeOS コントロールパネル）**：システム・パフォーマンス・Bluetooth・ネットワーク・個人用設定・デスクトップ・通知・アプリ権限・サウンド・アプリ・アカウント・時刻と言語・ゲーミング・アクセシビリティ・プライバシー・セキュリティ・アップデートの 17 ページを、検索付きサイドバーから操作できます。
+* **デスクトップ**：COSMIC のパネル位置・サイズ・自動非表示、すりガラス表示、ドック、壁紙の自動切り替えを設定できます。既定の壁紙・アクセントカラー・パネル設定は `/etc/skel` に同梱しています。
+* **インストーラー**：`disk_config/iso.toml` の Anaconda Web UI（言語選択・Asia/Tokyo・jp106）を NgeOS ロゴとダークテーマでブランド化しています。インストール後は `bootc switch` で NgeOS イメージを取得します。
+* **時刻同期**：起動直後に NTP（chrony）を有効化し、時刻を自動同期します。
+* **多言語**：主要言語のロケールと言語パックを導入し、設定アプリから言語を切り替えられます。
+* **オフラインの更新内容表示**：リリースノートはイメージ内の `release-notes.json` から読み込み、GitHub などのネットワークには依存しません。アップデート画面と初回セットアップウィザードで同じ内容を表示します。
+* **Wine の更新**：設定アプリのゲーミングページから、Wine と Winetricks のバージョン確認・更新ができます。
+* **メンテナンス**：設定アプリのシステムページで、ディスクの健康状態（SMART）、直近のエラーログ、システム診断を確認できます。
 * **セキュリティ（ClamAV）**：`clamav-freshclam` による定義更新、手動／定期スキャン（`ngeos-clamscan.timer`）に対応。
 
 ### 組み込みユーティリティ一覧
@@ -34,6 +43,7 @@ Ngeの略としては
 * **`ngeos-center-pro`**：NgeOS 統合ハブ Pro
 * **`ngeos-hub`**：NgeOS 統合ランチャー（各種ツールへの一括アクセス）
 * **`ngeos-update-screen`**：NgeOS アップデート画面（`bootc`・Flatpak・`ngeos-deb`・ClamAV の更新とログ表示）
+* **`ngeos-apply-third-party-theme`**：Flatpak / Electron アプリへ Aurora テーマを適用（旧 `ngeos-apply-flatpak-theme`・`ngeos-apply-electron-theme` は統合済みのラッパー）
 * **`ngeos-system-manager`**：システム更新＆状態管理（`bootc status`・`bootc upgrade`・ロールバック確認・Flatpak 更新）
 * **`ngeos-debian-store`**：Debian アプリストア（Synaptic 起動＆アプリ一覧への自動エクスポート）
 * **`ngeos-deb-installer`**：`.deb` パッケージ自動インストーラー
@@ -74,6 +84,15 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **Flexible App Installation**: Supports COSMIC Store (Flathub) as well as a Distrobox-backed (`ngeos-deb`) Debian App Store (Synaptic) and `.deb` double-click installation.
 * **Windows Apps & Gaming**: Provides Wine / Winetricks, multi-prefix management, and gaming support via Steam.
 * **Containers & OS Development**: Includes Podman (Docker-compatible), Distrobox, and Git for isolated development and OS image workflows.
+* **Aurora UI Theme**: A single refined theme for every GTK4 / GTK3 app. It adds rounded glass cards, accent-aware colors, automatic light/dark switching, and subtle motion (card rise, switch spring, popover reveal, focus glow, and more), and respects reduced-motion settings.
+* **Unified Settings App (NgeOS Control Panel)**: 17 pages — System, Performance, Bluetooth, Network, Personalization, Desktop, Notifications, App Permissions, Sound, Apps, Accounts, Time & Language, Gaming, Accessibility, Privacy, Security, and Update — reachable from a searchable sidebar.
+* **Desktop**: Configure the COSMIC panel position, size and auto-hide, translucent panel, dock, and wallpaper rotation. Default wallpaper, accent color and panel settings ship in `/etc/skel`.
+* **Installer**: The Anaconda Web UI in `disk_config/iso.toml` (language selection, Asia/Tokyo, jp106) is branded with the NgeOS logo and dark theme. After install, it runs `bootc switch` to fetch the NgeOS image.
+* **Time Sync**: Enables NTP (chrony) on boot and syncs the clock automatically.
+* **Multilingual**: Installs locale and language packs for major languages; switch languages in Settings.
+* **Offline Release Notes**: Release notes come from `release-notes.json` inside the image. No network or GitHub is needed. The update page and the first-boot wizard show the same content.
+* **Wine Updates**: The Gaming page in Settings checks and updates Wine and Winetricks.
+* **Maintenance**: The System page in Settings shows disk health (SMART), recent error logs, and system diagnostics.
 * **Antivirus Protection (ClamAV)**: Enables signature updates via `clamav-freshclam`, on-demand scans, and daily scheduled scans (`ngeos-clamscan.timer`).
 
 ### Included Utilities
@@ -82,6 +101,7 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **`ngeos-center-pro`**: NgeOS Control Hub Pro
 * **`ngeos-hub`**: NgeOS All-in-One Hub
 * **`ngeos-update-screen`**: Update screen with progress bar and logs for `bootc`, Flatpak, `ngeos-deb`, and ClamAV
+* **`ngeos-apply-third-party-theme`**: Applies the Aurora theme to Flatpak and Electron apps (the old `ngeos-apply-flatpak-theme` and `ngeos-apply-electron-theme` are now wrappers)
 * **`ngeos-system-manager`**: System & `bootc` manager (`bootc status`, `bootc upgrade`, rollback info, Flatpak updates)
 * **`ngeos-debian-store`**: Debian App Store (Synaptic launcher with automatic desktop app export)
 * **`ngeos-deb-installer`**: Automatic `.deb` package installer via Distrobox
