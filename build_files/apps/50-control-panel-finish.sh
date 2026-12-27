@@ -27,7 +27,7 @@ if '("security"' not in c.split("GROUPS = [")[1].split("]")[0]:
     block = c[start:end]
     m = re.search(r'^(\s*\("privacy"[^\n]*\n)', block, re.M)
     if m:
-        insert = '        ("security",       "セキュリティ",        "Security"),\n'
+        insert = '        ("security",       "Ngeセキュリティ",     "Nge Security"),\n'
         block = block[:m.end()] + insert + block[m.end():]
         c = c[:start] + block + c[end:]
         print("[OK] GROUPS に security を追加")
@@ -51,7 +51,8 @@ new_tail = '''        self.page_classes = {}
                      if self.sidebar_listbox is not None else None)
         if first_row is not None:
             self.sidebar_listbox.select_row(first_row)
-        else:
+        # 行選択シグナルが発火しない環境でも右ペインを表示する
+        if self.nav_view.get_navigation_stack().get_n_items() == 0:
             self._select_group("system")'''
 
 if old_tail in c:
@@ -186,8 +187,8 @@ new_select = '''    def _select_group(self, group_id):
             return
         self.current_group = group_id
         page = cls(self)
-        if self.nav_view.get_pages():
-            self.nav_view.replace(page)
+        if self.nav_view.get_navigation_stack().get_n_items() > 0:
+            self.nav_view.replace([page])
         else:
             self.nav_view.push(page)
 
@@ -199,8 +200,8 @@ new_select = '''    def _select_group(self, group_id):
         if not cls:
             return
         page = cls(self)
-        if self.nav_view.get_pages():
-            self.nav_view.replace(page)
+        if self.nav_view.get_navigation_stack().get_n_items() > 0:
+            self.nav_view.replace([page])
         else:
             self.nav_view.push(page)
 
@@ -373,13 +374,15 @@ new_mode = '''    def _apply_mode(self, mode):
         except Exception:
             pass
 
-        # GTK3 アプリ向け（NgeOS-Fluent テーマは維持）
+        # GTK3 アプリ向け（NgeOS テーマの適用設定に従う）
         gtk3_dir = os.path.expanduser("~/.config/gtk-3.0")
         try:
             os.makedirs(gtk3_dir, exist_ok=True)
             with open(os.path.join(gtk3_dir, "settings.ini"), "w") as f:
                 f.write("[Settings]\\n")
-                f.write("gtk-theme-name=NgeOS-Fluent\\n")
+                f.write("gtk-theme-name="
+                        + ("NgeOS-Fluent" if gtk_theme_enabled() else "Adwaita")
+                        + "\\n")
                 f.write("gtk-application-prefer-dark-theme="
                         + ("1" if mode == "dark" else "0") + "\\n")
         except Exception:
@@ -419,24 +422,16 @@ new_accent = '''    def _set_accent(self, hex_color):
         except Exception:
             pass
 
-        # GTK4: テーマのあとに読み込まれるよう順序を保つ
+        # GTK4 / GTK3（NgeOS テーマの適用オン／オフを尊重）
+        enabled = gtk_theme_enabled()
         try:
             gtk4_dir = os.path.expanduser("~/.config/gtk-4.0")
             os.makedirs(gtk4_dir, exist_ok=True)
             with open(os.path.join(gtk4_dir, "ngeos-accent.css"), "w") as f:
                 f.write(tokens)
-            gtk_css = os.path.join(gtk4_dir, "gtk.css")
-            existing = ""
-            if os.path.exists(gtk_css):
-                with open(gtk_css) as f:
-                    existing = f.read()
-            keep = [line for line in existing.splitlines(keepends=True)
-                    if "ngeos-accent.css" not in line
-                    and "NgeOS-Fluent" not in line]
-            with open(gtk_css, "w") as f:
-                f.write('@import url("/usr/share/themes/NgeOS-Fluent/gtk-4.0/gtk.css");\\n')
-                f.write('@import url("ngeos-accent.css");\\n')
-                f.write("".join(keep))
+            _rewrite_gtk_css(
+                os.path.join(gtk4_dir, "gtk.css"),
+                "/usr/share/themes/NgeOS-Fluent/gtk-4.0/gtk.css" if enabled else None)
         except Exception:
             pass
 
@@ -448,13 +443,12 @@ new_accent = '''    def _set_accent(self, hex_color):
                 f.write(
                     f"@define-color theme_selected_bg_color {hex_color};\\n"
                     f"@define-color theme_selected_fg_color #ffffff;\\n"
-                    f"@define-color theme_selected_bg_color {hex_color};\\n"
                     f"@define-color ng_accent {hex_color};\\n"
                     f"@define-color ng_accent_hover {hover};\\n"
                 )
-            with open(os.path.join(gtk3_dir, "gtk.css"), "w") as f:
-                f.write('@import url("/usr/share/themes/NgeOS-Fluent/gtk-3.0/gtk.css");\\n')
-                f.write('@import url("ngeos-accent.css");\\n')
+            _rewrite_gtk_css(
+                os.path.join(gtk3_dir, "gtk.css"),
+                "/usr/share/themes/NgeOS-Fluent/gtk-3.0/gtk.css" if enabled else None)
         except Exception:
             pass
 

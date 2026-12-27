@@ -50,6 +50,8 @@ new_init = '''    def __init__(self, **kwargs):
 
         # 外側コンテナ
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        outer.set_vexpand(True)
+        outer.set_hexpand(True)
         self.set_content(outer)
 
         # ===== タイトルバー（ウィンドウコントロール付き） =====
@@ -65,8 +67,14 @@ new_init = '''    def __init__(self, **kwargs):
         outer.append(self.toast_overlay)
 
         self.split = Adw.NavigationSplitView()
+        self.split.set_vexpand(True)
+        self.split.set_hexpand(True)
         self.split.set_min_sidebar_width(240)
         self.split.set_max_sidebar_width(320)
+        try:
+            self.split.set_collapsed(False)
+        except Exception:
+            pass
         self.toast_overlay.set_child(self.split)
 
         # サイドバー（HeaderBar なし）

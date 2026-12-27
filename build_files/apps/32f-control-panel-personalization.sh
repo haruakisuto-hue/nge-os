@@ -41,6 +41,82 @@ ACCENT_PRESETS = [
 ]
 
 
+def gtk_theme_enabled():
+    """NgeOS 独自 GTK テーマを適用するか（既定はオン）"""
+    raw = str(read_theme_cfg().get("GTK_THEME", "on")).strip().lower()
+    return raw not in ("off", "0", "false", "no")
+
+
+def _rewrite_gtk_css(path, theme_import):
+    """gtk.css の NgeOS テーマ import を付け外しする（他の設定は残す）"""
+    existing = ""
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                existing = f.read()
+        except Exception:
+            existing = ""
+    keep = [line for line in existing.splitlines(keepends=True)
+            if "NgeOS-Fluent" not in line
+            and "ngeos-accent.css" not in line]
+    lines = []
+    if theme_import:
+        lines.append(f'@import url("{theme_import}");\n')
+    if os.path.exists(os.path.join(os.path.dirname(path), "ngeos-accent.css")):
+        lines.append('@import url("ngeos-accent.css");\n')
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("".join(lines) + "".join(keep))
+
+
+def apply_ngeos_gtk_theme(enabled):
+    """NgeOS 独自 GTK テーマ（NgeOS-Fluent / Aurora）の適用を切り替える"""
+    write_theme_cfg("GTK_THEME", "on" if enabled else "off")
+    home = os.path.expanduser("~")
+    gtk4_dir = os.path.join(home, ".config", "gtk-4.0")
+    gtk3_dir = os.path.join(home, ".config", "gtk-3.0")
+
+    try:
+        _rewrite_gtk_css(
+            os.path.join(gtk4_dir, "gtk.css"),
+            "/usr/share/themes/NgeOS-Fluent/gtk-4.0/gtk.css" if enabled else None)
+    except Exception:
+        pass
+    try:
+        _rewrite_gtk_css(
+            os.path.join(gtk3_dir, "gtk.css"),
+            "/usr/share/themes/NgeOS-Fluent/gtk-3.0/gtk.css" if enabled else None)
+    except Exception:
+        pass
+
+    # GTK3 の設定（テーマ名）
+    try:
+        mode = read_theme_cfg().get("MODE", "auto")
+        os.makedirs(gtk3_dir, exist_ok=True)
+        with open(os.path.join(gtk3_dir, "settings.ini"), "w", encoding="utf-8") as f:
+            f.write("[Settings]\n")
+            f.write("gtk-theme-name="
+                    + ("NgeOS-Fluent" if enabled else "Adwaita") + "\n")
+            f.write("gtk-application-prefer-dark-theme="
+                    + ("1" if mode == "dark" else "0") + "\n")
+    except Exception:
+        pass
+
+    # gsettings（GTK アプリ）
+    run_async(["gsettings", "set", "org.gnome.desktop.interface",
+               "gtk-theme", "NgeOS-Fluent" if enabled else "Adwaita"])
+
+    # Flatpak の GTK_THEME 上書き
+    if enabled:
+        run_async(["flatpak", "override", "--user",
+                   "--env=GTK_THEME=NgeOS-Fluent"])
+    else:
+        run_async(["flatpak", "override", "--user",
+                   "--unset-env=GTK_THEME"])
+
+
 class PersonalizationPage(BasePage):
     TITLE = "Personalization"
     TITLE_JA = "個人用設定"
@@ -48,7 +124,39 @@ class PersonalizationPage(BasePage):
     def build(self):
         self._build_background()
         self._build_color()
+        self._build_theme()
         self._build_fonts()
+
+    # ==================================================================
+    # テーマ
+    # ==================================================================
+    def _build_theme(self):
+        self.heading("テーマ" if IS_JA else "Theme")
+        grp = self.group(
+            description=(
+                "NgeOS 独自の GTK テーマ（NgeOS Aurora）を GTK アプリに適用します"
+                if IS_JA else
+                "Apply the NgeOS GTK theme (NgeOS Aurora) to GTK apps"))
+
+        self.theme_switch = self.switch_row(
+            grp,
+            "NgeOS 独自の GTK テーマを適用" if IS_JA else "Apply NgeOS GTK theme",
+            ("オフにすると標準の Adwaita テーマを使います。一部のアプリは再起動後に反映されます"
+             if IS_JA else
+             "Turn off to use the standard Adwaita theme. Some apps update after restart"),
+            gtk_theme_enabled(),
+            self._on_gtk_theme_toggled)
+
+    def _on_gtk_theme_toggled(self, sw, _pspec):
+        enabled = sw.get_active()
+        apply_ngeos_gtk_theme(enabled)
+        if IS_JA:
+            msg = ("NgeOS 独自の GTK テーマを適用しました" if enabled
+                   else "NgeOS テーマをオフにしました（Adwaita を使用します）")
+        else:
+            msg = ("NgeOS GTK theme applied" if enabled
+                   else "NgeOS theme turned off (using Adwaita)")
+        self.toast(msg)
 
     # ==================================================================
     # 背景
