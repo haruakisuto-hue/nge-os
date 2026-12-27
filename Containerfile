@@ -19,6 +19,8 @@ RUN dnf install -y \
     google-noto-sans-cjk-fonts \
     fcitx5-mozc \
     && dnf clean all
+# grub2 / shim を更新した可能性があるため、bootupd の更新メタデータを再生成する
+RUN bootupctl backend generate-update-metadata
 
 ### LINTING
 # Verify final image and contents are correct.

@@ -43,7 +43,7 @@ dnf5 install -y --skip-broken \
     pciutils usbutils lshw dmidecode iproute util-linux \
     xdg-utils xdg-user-dirs \
     pulseaudio-utils \
-    power-profiles-daemon \
+    tuned-ppd \
     2>/dev/null || true
 
 echo "=== 32a-control-panel-init.sh done ==="

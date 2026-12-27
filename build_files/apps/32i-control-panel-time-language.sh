@@ -268,9 +268,18 @@ class TimeLanguagePage(BasePage):
     def _apply_language(self, response, lang, keymap):
         if response != "ok":
             return
+        import shlex
+        user_home = os.path.expanduser("~")
+        env_dir = os.path.join(user_home, ".config", "environment.d")
+        env_file = os.path.join(env_dir, "50-locale.conf")
+        language = "ja_JP:ja" if lang.startswith("ja") else "en_US:en"
         script = (
             f"printf 'LANG={lang}\\n' > /etc/locale.conf; "
-            f"printf 'KEYMAP={keymap}\\n' > /etc/vconsole.conf"
+            f"printf 'KEYMAP={keymap}\\n' > /etc/vconsole.conf; "
+            f"mkdir -p {shlex.quote(env_dir)} && "
+            f"printf 'LANG={lang}\\nLANGUAGE={language}\\n' > {shlex.quote(env_file)} && "
+            f"chown {os.getuid()}:{os.getgid()} {shlex.quote(env_file)}; "
+            "flatpak config --system --set languages 'en;ja' 2>/dev/null || true"
         )
 
         def worker():
@@ -279,6 +288,13 @@ class TimeLanguagePage(BasePage):
                     ["pkexec", "bash", "-c", script],
                     capture_output=True, text=True, timeout=10,
                 )
+                try:
+                    subprocess.Popen(
+                        ["flatpak", "config", "--user", "--set",
+                         "languages", "en;ja"],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                except Exception:
+                    pass
                 GLib.idle_add(self.toast,
                               "言語を変更しました（次回ログインで反映）"
                               if IS_JA else
