@@ -1,0 +1,53 @@
+/* NgeOS Aurora — Anaconda Installer Web UI branding
+ * Cockpit branding files used by the Anaconda Web UI.
+ * Palette matches the NgeOS Aurora GTK theme (#2f6bff / #4b80ff / #7aa2ff).
+ */
+
+.anaconda {
+    /* Brand palette */
+    --brand-default-light: #7aa2ff;
+    --brand-default: #2f6bff;
+    --brand-default-dark: #1f4fd1;
+
+    .logo {
+        background-image: url("logo.png");
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+    }
+}
+
+:not(.pf-v6-theme-dark) .anaconda {
+    --pf-t--global--color--brand--default: var(--brand-default);
+    --pf-t--global--color--brand--hover: var(--brand-default-dark);
+}
+
+.pf-v6-theme-dark .anaconda {
+    --pf-t--global--color--brand--default: var(--brand-default-light);
+    --pf-t--global--color--brand--hover: var(--brand-default);
+}
+
+#badge {
+    inline-size: 225px;
+    block-size: 80px;
+    background-image: url("logo.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: left center;
+}
+
+/* Installer chrome: soft rounded buttons and calm surfaces */
+.anaconda .pf-v6-c-button,
+.anaconda button {
+    border-radius: 999px;
+    transition: background-color 180ms ease, box-shadow 200ms ease, transform 180ms ease;
+}
+
+.anaconda .pf-v6-c-button:active,
+.anaconda button:active {
+    transform: scale(0.97);
+}
+
+.anaconda .pf-v6-c-wizard__nav-link.pf-m-current::before {
+    background-color: var(--brand-default);
+}

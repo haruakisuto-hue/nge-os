@@ -36,6 +36,7 @@ EOF
 update-desktop-database /usr/share/applications 2>/dev/null || true
 
 # 依存パッケージ（system.py 以降で使うものを全部先に入れる）
+dnf5 install -y --skip-broken easyeffects pipewire-utils 2>/dev/null || true
 dnf5 install -y --skip-broken \
     bluez bluez-tools \
     network-manager-applet \
