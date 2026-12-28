@@ -2,6 +2,49 @@
   "schema": 1,
   "releases": [
     {
+      "version": "0.2.4",
+      "codename": "Aurora",
+      "date": "2026-12-28",
+      "title": {
+        "ja": "NgeOS 0.2.4 Aurora",
+        "en": "NgeOS 0.2.4 Aurora"
+      },
+      "summary": {
+        "ja": "デスクトップ環境を COSMIC から XFCE に移行しました。Windows 風の固定タスクバー、レイアウトリセット、Aurora テーマを適用し、既存の NgeOS 専用ツールと設定アプリはそのまま利用できます。",
+        "en": "Migrated the desktop from COSMIC to XFCE, with a fixed Windows-style taskbar, layout reset, and the Aurora theme, while keeping all NgeOS tools and the settings app."
+      },
+      "changes": [
+        {
+          "ja": "デスクトップ — COSMIC を XFCE に置き換え、LightDM + lightdm-gtk-greeter でログイン",
+          "en": "Desktop — replaced COSMIC with XFCE, logging in via LightDM + lightdm-gtk-greeter"
+        },
+        {
+          "ja": "タスクバー — 下部に Whisker メニュー + docklike の Windows 風固定パネルを配置",
+          "en": "Taskbar — fixed bottom panel with Whisker menu + docklike, Windows-style"
+        },
+        {
+          "ja": "レイアウト — 固定ガードとリセットスクリプトで初期状態に戻せるようにした",
+          "en": "Layout — fixed guard and reset script restore the default layout"
+        },
+        {
+          "ja": "テーマ — NgeOS Aurora (GTK3/GTK4) を XFCE の xsettings に適用",
+          "en": "Theme — applied NgeOS Aurora (GTK3/GTK4) via XFCE xsettings"
+        },
+        {
+          "ja": "UI モジュール — picom、各種 xfce4 プラグイン、arc-theme などを導入",
+          "en": "UI modules — added picom, xfce4 plugins, arc-theme and more"
+        },
+        {
+          "ja": "既存ツール — NgeOS 専用ツール・設定アプリ・Aurora テーマを維持",
+          "en": "Existing tools — kept NgeOS tools, settings app, and Aurora theme"
+        },
+        {
+          "ja": "更新 — rpm-ostree に一本化し、Fedora 由来の自動ビルドに対応",
+          "en": "Updates — unified on rpm-ostree and support Fedora-derived auto builds"
+        }
+      ]
+    },
+    {
       "version": "0.2.3",
       "codename": "Aurora",
       "date": "2026-12-28",

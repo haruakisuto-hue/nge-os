@@ -19,7 +19,7 @@ echo "UTC" > /etc/timezone
 localedef --add-to-archive /usr/lib/locale/en_US.utf8 2>/dev/null || true
 localedef --add-to-archive /usr/lib/locale/ja_JP.utf8 2>/dev/null || true
 
-NGEOS_BASE_VERSION="${NGEOS_VERSION:-0.2.3}"
+NGEOS_BASE_VERSION="${NGEOS_VERSION:-0.2.4}"
 if [ "${NGEOS_FEDORA_DERIVED:-0}" = "1" ]; then
     NGEOS_VERSION_FULL="${NGEOS_BASE_VERSION}.1"
 else

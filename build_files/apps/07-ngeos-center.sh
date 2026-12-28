@@ -23,7 +23,7 @@ def _read_version():
                     values[key] = value
     except Exception:
         pass
-    return (values.get("NGEOS_VERSION", "0.2.3"),
+    return (values.get("NGEOS_VERSION", "0.2.4"),
             values.get("NGEOS_CODENAME", "Aurora"))
 
 
