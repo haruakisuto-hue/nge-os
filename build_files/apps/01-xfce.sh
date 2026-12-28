@@ -24,20 +24,8 @@ dnf5 install -y \
 
 # ログインに必須ではないが基本セット。無いパッケージはスキップする。
 install_optional() {
-    local available=()
-    for pkg in "$@"; do
-        if dnf5 list --installed "$pkg" >/dev/null 2>&1; then
-            continue
-        fi
-        if dnf5 repoquery --quiet "$pkg" >/dev/null 2>&1; then
-            available+=("$pkg")
-        else
-            echo "[WARN] package not found, skipping: $pkg"
-        fi
-    done
-    if [ "${#available[@]}" -gt 0 ]; then
-        dnf5 install -y "${available[@]}"
-    fi
+    # 未提供パッケージや依存不整合のパッケージはスキップする
+    dnf5 install -y --skip-unavailable --skip-broken "$@" || true
 }
 
 install_optional \
