@@ -1,4 +1,6 @@
 # NgeOS インストーラー ISO 設定（bootc-image-builder / anaconda-iso）
+# ※ 現在はネットダウンロードタイプ（disk_config/netinstall.ks + Fedora netinst ISO）に移行済み。
+#    このファイルは旧埋め込みタイプの参考として残す。
 # disk_config/iso-kde.toml と iso-gnome.toml を 1 つに統合したもの。
 #
 # インストーラー（Anaconda Web UI）は対話式で表示され、
