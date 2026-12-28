@@ -372,9 +372,9 @@ build-iso:
     if [[ ! -f "${ISO_NAME}" ]]; then
         curl -L -o "${ISO_NAME}" "${ISO_URL}"
     fi
-    podman run --rm -v "$(pwd):/work:Z" fedora:44 bash -c '
+    podman run --rm --privileged --security-opt label=type:unconfined_t -v "$(pwd):/work:Z" fedora:44 bash -c '
         set -euxo pipefail
-        dnf install -y lorax >/dev/null
+        dnf install -y lorax mtools dosfstools isomd5sum >/dev/null
         mkksiso /work/disk_config/netinstall.ks "/work/'"${ISO_NAME}"'" /work/output/bootiso/install.iso
     '
 
@@ -404,9 +404,9 @@ rebuild-iso:
     if [[ ! -f "${ISO_NAME}" ]]; then
         curl -L -o "${ISO_NAME}" "${ISO_URL}"
     fi
-    podman run --rm -v "$(pwd):/work:Z" fedora:44 bash -c '
+    podman run --rm --privileged --security-opt label=type:unconfined_t -v "$(pwd):/work:Z" fedora:44 bash -c '
         set -euxo pipefail
-        dnf install -y lorax >/dev/null
+        dnf install -y lorax mtools dosfstools isomd5sum >/dev/null
         mkksiso /work/disk_config/netinstall.ks "/work/'"${ISO_NAME}"'" /work/output/bootiso/install.iso
     '
 
