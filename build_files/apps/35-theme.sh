@@ -332,6 +332,12 @@ gtk-icon-theme-name=Adwaita
 gtk-font-name=Noto Sans CJK JP 10
 EOF
 
+# GTK アプリ全体で Aurora(NgeOS-Fluent) テーマを確実に使うための環境変数
+mkdir -p /etc/environment.d
+cat > /etc/environment.d/99-ngeos-gtk-theme.conf << 'EOF'
+GTK_THEME=NgeOS-Fluent
+EOF
+
 cat > /etc/gtk-3.0/settings.ini << 'EOF'
 [Settings]
 gtk-theme-name=NgeOS-Fluent

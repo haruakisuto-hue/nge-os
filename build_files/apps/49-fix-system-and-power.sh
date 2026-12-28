@@ -10,8 +10,11 @@ if ! rpm -q tuned-ppd >/dev/null 2>&1 && ! rpm -q power-profiles-daemon >/dev/nu
         echo "[WARN] tuned-ppd / power-profiles-daemon が入手できません"
 fi
 if rpm -q tuned-ppd >/dev/null 2>&1; then
+    systemctl disable --now power-profiles-daemon.service 2>/dev/null || true
+    systemctl mask power-profiles-daemon.service 2>/dev/null || true
     systemctl enable tuned.service tuned-ppd.service 2>/dev/null || true
 elif rpm -q power-profiles-daemon >/dev/null 2>&1; then
+    systemctl disable --now tuned.service tuned-ppd.service 2>/dev/null || true
     systemctl enable power-profiles-daemon.service 2>/dev/null || true
 fi
 

@@ -2,6 +2,53 @@
   "schema": 1,
   "releases": [
     {
+      "version": "0.2.3",
+      "codename": "Aurora",
+      "date": "2026-12-28",
+      "title": {
+        "ja": "NgeOS 0.2.3 Aurora",
+        "en": "NgeOS 0.2.3 Aurora"
+      },
+      "summary": {
+        "ja": "Flatpak の日本語表示、電源管理、更新、ブートローダー、GTK テーマの不具合を修正しました。",
+        "en": "Fixes Flatpak Japanese rendering, power management, updates, bootloader, and GTK theming."
+      },
+      "changes": [
+        {
+          "ja": "Flatpak — ホストフォントを plain <dir> で再スキャンさせ、Chromium/Electron 系アプリでも日本語が表示されるように修正",
+          "en": "Flatpak — force host fonts to be rescanned with plain <dir> so Japanese renders in Chromium/Electron apps"
+        },
+        {
+          "ja": "Flatpak — ホストフォント公開と Noto CJK 優先の fontconfig を追加",
+          "en": "Flatpak — expose host fonts and prefer Noto CJK via fontconfig"
+        },
+        {
+          "ja": "電源管理 — powerprofilesctl 未導入環境では D-Bus / tuned-adm にフォールバック",
+          "en": "Power — fall back to D-Bus / tuned-adm when powerprofilesctl is missing"
+        },
+        {
+          "ja": "電源管理 — tuned-ppd と power-profiles-daemon の競合を防止",
+          "en": "Power — avoid tuned-ppd vs power-profiles-daemon conflicts"
+        },
+        {
+          "ja": "更新 — rpm-ostree upgrade を優先して更新を実行",
+          "en": "Updates — prefer rpm-ostree upgrade"
+        },
+        {
+          "ja": "ブートローダー — UEFI/ESP がない環境では更新を安全にスキップ",
+          "en": "Bootloader — safely skip update when no UEFI/ESP"
+        },
+        {
+          "ja": "rpcbind / NFS — 必要なディレクトリをビルド時に作成",
+          "en": "rpcbind / NFS — create required directories at build time"
+        },
+        {
+          "ja": "GTK テーマ — Aurora (NgeOS-Fluent) を全 GTK アプリに適用",
+          "en": "GTK theme — apply Aurora (NgeOS-Fluent) to all GTK apps"
+        }
+      ]
+    },
+    {
       "version": "0.2.2",
       "codename": "Aurora",
       "date": "2026-12-27",
