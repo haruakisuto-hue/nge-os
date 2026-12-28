@@ -519,7 +519,7 @@ class FilesWindow(Adw.ApplicationWindow):
 
         # サイドバー
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        sidebar.set_size_request(200, -1)
+        sidebar.set_size_request(260, -1)
         side_title = Gtk.Label(label=tr("場所", "Places"), xalign=0.0)
         side_title.add_css_class("dim-label")
         side_title.add_css_class("caption-heading")
@@ -560,14 +560,19 @@ class FilesWindow(Adw.ApplicationWindow):
         self._column_view.set_show_column_separators(False)
         self._column_view.set_show_row_separators(True)
         try:
+            self._column_view.set_column_spacing(16)
+            self._column_view.set_row_spacing(2)
+        except Exception:
+            pass
+        try:
             self._column_view.set_single_click_activate(False)
         except Exception:
             pass
         self._add_name_column()
         self._add_text_column(tr("サイズ", "Size"),
-                              lambda o: o.size_text, width=100, xalign=1.0)
+                              lambda o: o.size_text, width=120, xalign=1.0)
         self._add_text_column(tr("更新日時", "Modified"),
-                              lambda o: o.time_text, width=150, xalign=0.0)
+                              lambda o: o.time_text, width=180, xalign=0.0)
         self._add_text_column(tr("種類", "Type"),
                               lambda o: o.type_text, width=150, xalign=0.0)
         list_scroll = Gtk.ScrolledWindow()
@@ -879,10 +884,10 @@ class FilesWindow(Adw.ApplicationWindow):
             row = Gtk.ListBoxRow()
             row._path = path
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            box.set_margin_top(6)
-            box.set_margin_bottom(6)
-            box.set_margin_start(10)
-            box.set_margin_end(10)
+            box.set_margin_top(8)
+            box.set_margin_bottom(8)
+            box.set_margin_start(12)
+            box.set_margin_end(12)
             img = Gtk.Image.new_from_icon_name(icon_name)
             img.set_pixel_size(16)
             lbl = Gtk.Label(label=label, xalign=0.0)
