@@ -374,7 +374,7 @@ build-iso:
     fi
     podman run --rm --privileged --security-opt label=type:unconfined_t -v "$(pwd):/work:Z" fedora:44 bash -c '
         set -euxo pipefail
-        dnf install -y lorax mtools dosfstools isomd5sum >/dev/null
+        dnf install -y lorax mtools dosfstools isomd5sum fedora-logos >/dev/null
         mkksiso /work/disk_config/netinstall.ks "/work/'"${ISO_NAME}"'" /work/output/bootiso/install.iso
     '
 
@@ -406,7 +406,7 @@ rebuild-iso:
     fi
     podman run --rm --privileged --security-opt label=type:unconfined_t -v "$(pwd):/work:Z" fedora:44 bash -c '
         set -euxo pipefail
-        dnf install -y lorax mtools dosfstools isomd5sum >/dev/null
+        dnf install -y lorax mtools dosfstools isomd5sum fedora-logos >/dev/null
         mkksiso /work/disk_config/netinstall.ks "/work/'"${ISO_NAME}"'" /work/output/bootiso/install.iso
     '
 
