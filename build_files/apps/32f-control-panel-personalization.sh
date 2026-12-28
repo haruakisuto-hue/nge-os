@@ -108,6 +108,31 @@ def apply_ngeos_gtk_theme(enabled):
     run_async(["gsettings", "set", "org.gnome.desktop.interface",
                "gtk-theme", "NgeOS-Fluent" if enabled else "Adwaita"])
 
+    # セッション環境変数（COSMIC/GTK アプリ全体に反映）
+    env_dir = "/etc/environment.d"
+    try:
+        os.makedirs(env_dir, exist_ok=True)
+        env_file = os.path.join(env_dir, "99-ngeos-gtk.conf")
+        if enabled:
+            with open(env_file, "w", encoding="utf-8") as f:
+                f.write("GTK_THEME=NgeOS-Fluent\n")
+        else:
+            try:
+                os.remove(env_file)
+            except FileNotFoundError:
+                pass
+    except Exception:
+        pass
+
+    # COSMIC 側の GTK テーマ設定（存在する場合）
+    cosmic_gtk = os.path.expanduser("~/.config/cosmic/com.system76.CosmicTheme.Gtk/v1/theme")
+    try:
+        os.makedirs(os.path.dirname(cosmic_gtk), exist_ok=True)
+        with open(cosmic_gtk, "w", encoding="utf-8") as f:
+            f.write("\"NgeOS-Fluent\"\n" if enabled else "\"Adwaita\"\n")
+    except Exception:
+        pass
+
     # Flatpak の GTK_THEME 上書き
     if enabled:
         run_async(["flatpak", "override", "--user",
@@ -302,26 +327,51 @@ class PersonalizationPage(BasePage):
     def _set_wallpaper(self, path):
         write_theme_cfg("WALLPAPER", path)
 
-        # COSMIC 背景設定
-        cosmic_bg = os.path.expanduser(
-            "~/.config/cosmic/com.system76.CosmicBackground/v1/all"
-        )
-        try:
-            os.makedirs(os.path.dirname(cosmic_bg), exist_ok=True)
-            with open(cosmic_bg, "w") as f:
-                f.write(
-                    "(\n"
-                    '    output: "all",\n'
-                    f'    source: Path("{path}"),\n'
-                    "    filter_by_theme: true,\n"
-                    "    rotation_frequency: 300,\n"
-                    "    filter_method: Lanczos,\n"
-                    "    scaling_mode: Zoom,\n"
-                    "    sampling_method: Alphanumeric,\n"
-                    ")\n"
-                )
-        except Exception:
-            pass
+        # COSMIC 背景設定（Dark/Light およびテーマバンドルを含む全ファイルに反映）
+        import glob as _glob
+        cosmic_dirs = [
+            os.path.expanduser("~/.config/cosmic"),
+        ]
+        targets = []
+        for base in cosmic_dirs:
+            if not os.path.isdir(base):
+                continue
+            for root, _dirs, files in os.walk(base):
+                if os.path.basename(root) == "v1" and "all" in files:
+                    p = os.path.join(root, "all")
+                    if ("Background" in root or "CosmicBackground" in root) and p not in targets:
+                        targets.append(p)
+        if not targets:
+            targets.append(os.path.expanduser(
+                "~/.config/cosmic/com.system76.CosmicBackground/v1/all"))
+        for cosmic_bg in targets:
+            try:
+                os.makedirs(os.path.dirname(cosmic_bg), exist_ok=True)
+                # 既存ファイルがあれば source 行だけ置換、無ければ新規作成
+                if os.path.exists(cosmic_bg):
+                    with open(cosmic_bg, "r", encoding="utf-8") as f:
+                        content = f.read()
+                    import re
+                    content = re.sub(
+                        r'source:\s*(Path|Color)\([^)]*\)',
+                        f'source: Path("{path}")', content)
+                    with open(cosmic_bg, "w", encoding="utf-8") as f:
+                        f.write(content)
+                else:
+                    with open(cosmic_bg, "w", encoding="utf-8") as f:
+                        f.write(
+                            "(\n"
+                            '    output: "all",\n'
+                            f'    source: Path("{path}"),\n'
+                            "    filter_by_theme: true,\n"
+                            "    rotation_frequency: 300,\n"
+                            "    filter_method: Lanczos,\n"
+                            "    scaling_mode: Zoom,\n"
+                            "    sampling_method: Alphanumeric,\n"
+                            ")\n"
+                        )
+            except Exception:
+                pass
 
         # GNOME フォールバック（GNOME アプリ用）
         run_async([

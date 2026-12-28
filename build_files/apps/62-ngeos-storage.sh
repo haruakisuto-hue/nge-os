@@ -187,7 +187,7 @@ class StoragePage(BasePage):
         usage = get_disk_usage()
 
         row = Adw.ActionRow()
-        row.set_title("ルート領域 ( / )" if IS_JA else "Root volume ( / )")
+        row.set_title("ユーザーデータ領域" if IS_JA else "User data volume")
         row.set_subtitle(
             ("使用中 {used} / 合計 {total}" if IS_JA
              else "Used {used} of {total}").format(

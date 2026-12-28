@@ -168,9 +168,9 @@ def get_deployment():
     return "unknown"
 
 
-def get_disk_usage():
+def get_disk_usage(path="/var"):
     """戻り値: {'percent': 45, 'used': '45G', 'total': '100G'}"""
-    line = run("df -h / | tail -1", "")
+    line = run(f"df -h {path} | tail -1", "")
     parts = line.split()
     if len(parts) >= 4:
         return {"total": parts[1], "used": parts[2],

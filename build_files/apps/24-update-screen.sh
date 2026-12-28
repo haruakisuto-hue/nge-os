@@ -26,7 +26,28 @@ class UpdateScreenWindow(Adw.ApplicationWindow):
         page.set_vexpand(True)
         root.append(page)
 
-        grp_status = Adw.PreferencesGroup()
+        grp_btn = Adw.PreferencesGroup()
+        page.add(grp_btn)
+        btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        btn_box.set_halign(Gtk.Align.END)
+        btn_box.set_margin_top(8)
+        btn_box.set_margin_bottom(8)
+        btn_box.set_margin_start(18)
+        btn_box.set_margin_end(18)
+
+        self.btn_reboot = Gtk.Button(label="今すぐ再起動" if IS_JA else "Reboot Now")
+        self.btn_reboot.set_sensitive(False)
+        self.btn_reboot.connect("clicked", self._on_reboot)
+        btn_box.append(self.btn_reboot)
+
+        self.btn_start = Gtk.Button(label="アップデート開始" if IS_JA else "Start Update")
+        self.btn_start.add_css_class("suggested-action")
+        self.btn_start.add_css_class("pill")
+        self.btn_start.connect("clicked", self._on_start_update)
+        btn_box.append(self.btn_start)
+        grp_btn.add(btn_box)
+
+                grp_status = Adw.PreferencesGroup()
         grp_status.set_title("更新ステータス" if IS_JA else "Update Status")
         page.add(grp_status)
 
@@ -68,27 +89,6 @@ class UpdateScreenWindow(Adw.ApplicationWindow):
             "ClamAV ウイルス定義" if IS_JA else "ClamAV Virus Definitions",
             "最新のマルウェア定義データベースを取得" if IS_JA else "Update ClamAV signature database",
             False)
-
-        grp_btn = Adw.PreferencesGroup()
-        page.add(grp_btn)
-        btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        btn_box.set_halign(Gtk.Align.END)
-        btn_box.set_margin_top(8)
-        btn_box.set_margin_bottom(8)
-        btn_box.set_margin_start(18)
-        btn_box.set_margin_end(18)
-
-        self.btn_reboot = Gtk.Button(label="今すぐ再起動" if IS_JA else "Reboot Now")
-        self.btn_reboot.set_sensitive(False)
-        self.btn_reboot.connect("clicked", self._on_reboot)
-        btn_box.append(self.btn_reboot)
-
-        self.btn_start = Gtk.Button(label="アップデート開始" if IS_JA else "Start Update")
-        self.btn_start.add_css_class("suggested-action")
-        self.btn_start.add_css_class("pill")
-        self.btn_start.connect("clicked", self._on_start_update)
-        btn_box.append(self.btn_start)
-        grp_btn.add(btn_box)
 
         grp_log = Adw.PreferencesGroup()
         grp_log.set_title("更新ログ" if IS_JA else "Update Log")
