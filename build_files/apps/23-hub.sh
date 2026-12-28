@@ -15,6 +15,7 @@ from ngeos_ui import IS_JA, safe_popen
 ALL_TOOLS = [
     ("NgeOS コントロールパネル", "NgeOS Control Panel", "全設定の統合ハブ", "Unified settings hub", "preferences-system-symbolic", "/usr/local/bin/ngeos-control-panel"),
     ("タスクマネージャー", "Task Manager", "プロセス・CPU／メモリ・サービス管理", "Processes, CPU/memory & services", "utilities-system-monitor-symbolic", "/usr/local/bin/ngeos-task-manager"),
+    ("NgeOS ファイル", "NgeOS Files", "独自のファイルマネージャー", "Custom file manager", "system-file-manager-symbolic", "/usr/local/bin/ngeos-files"),
     ("テーマカラー設定", "Theme Color Settings", "ダーク/ライト基調とアクセントカラー", "Dark/light mode & accent colors", "preferences-desktop-theme-symbolic", "/usr/local/bin/ngeos-theme-manager"),
     ("NgeOS ガイド & コントロール", "NgeOS Control & Guide", "基本ガイド・クイックツール", "Essential guide & quick actions", "help-about-symbolic", "/usr/local/bin/ngeos-center"),
     ("NgeOS 統合ハブ Pro", "NgeOS Control Hub Pro", "拡張ツール一覧", "Extended tools hub", "preferences-system-symbolic", "/usr/local/bin/ngeos-center-pro"),

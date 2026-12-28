@@ -311,7 +311,7 @@ class SystemPage(BasePage):
                 ("DNS", "DNS", info["dns"]),
             ]),
             ("デプロイ" if IS_JA else "Deployment", [
-                ("rpm-ostree / bootc", "rpm-ostree / bootc", info["deployment"]),
+                ("rpm-ostree", "rpm-ostree", info["deployment"]),
             ]),
         ]
 

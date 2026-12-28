@@ -102,8 +102,6 @@ def localized(text, is_ja):
 # 更新バックエンド（bootc 優先、rpm-ostree フォールバック）
 # ----------------------------------------------------------------------------
 def update_backend():
-    if shutil.which("bootc"):
-        return "bootc"
     if shutil.which("rpm-ostree"):
         return "rpm-ostree"
     return "none"
@@ -111,8 +109,6 @@ def update_backend():
 
 def update_timer_unit():
     """自動更新タイマー名"""
-    if update_backend() == "bootc":
-        return "bootc-fetch-apply-updates.timer"
     return "rpm-ostreed-automatic.timer"
 
 
@@ -120,51 +116,8 @@ def auto_update_enabled():
     unit = update_timer_unit()
     return _run(["systemctl", "is-enabled", unit], "") == "enabled"
 
-
-def _parse_bootc_status(data):
-    """bootc status --format=json の構造を吸収して共通形式へ"""
-    status = data.get("status", data)
-    deployments = []
-
-    def add(dep, role):
-        if not isinstance(dep, dict):
-            return
-        ostree = dep.get("ostree") or {}
-        image = dep.get("image") or {}
-        version = (dep.get("version") or ostree.get("version")
-                   or image.get("version") or "")
-        checksum = ostree.get("checksum") or dep.get("checksum") or ""
-        if not version:
-            version = checksum[:8] if checksum else "?"
-        deployments.append({
-            "version": version,
-            "image": image.get("image", "") if isinstance(image, dict) else "",
-            "checksum": checksum,
-            "timestamp": dep.get("timestamp") or ostree.get("timestamp") or "",
-            "booted": bool(ostree.get("booted")) or role == "booted",
-            "staged": bool(ostree.get("staged")) or role == "staged",
-            "rollback": role == "rollback",
-            "origin": image.get("image", "") if isinstance(image, dict) else "",
-        })
-
-    add(status.get("booted"), "booted")
-    add(status.get("staged"), "staged")
-    add(status.get("rollback"), "rollback")
-    for other in status.get("other") or []:
-        add(other, "other")
-    return deployments
-
-
 def list_deployments():
     """デプロイ履歴（新しいバックエンドを自動選択）"""
-    backend = update_backend()
-    if backend == "bootc":
-        out = _run(["bootc", "status", "--format=json"], "", timeout=8)
-        if out:
-            try:
-                return _parse_bootc_status(json.loads(out))
-            except Exception:
-                pass
     out = _run(["rpm-ostree", "status", "--json"], "", timeout=8)
     if out:
         try:
@@ -198,18 +151,8 @@ def check_for_update():
     """
     backend = update_backend()
     if backend == "none":
-        return False, "bootc / rpm-ostree が見つかりません"
+        return False, "rpm-ostree が見つかりません"
     try:
-        if backend == "bootc":
-            r = subprocess.run(["bootc", "upgrade", "--check"],
-                               capture_output=True, text=True, timeout=180)
-            out = (r.stdout + "\n" + r.stderr).strip()
-            if r.returncode != 0:
-                return False, out or "確認に失敗しました"
-            lowered = out.lower()
-            if "no changes" in lowered or "up to date" in lowered or "no update" in lowered:
-                return False, out
-            return True, out
         r = subprocess.run(["rpm-ostree", "upgrade", "--check"],
                            capture_output=True, text=True, timeout=180)
         out = (r.stdout + "\n" + r.stderr).strip()
@@ -715,8 +658,8 @@ class UpdatePage(BasePage):
             return
         backend = update_backend()
         if backend == "none":
-            self.toast("bootc / rpm-ostree が見つかりません" if IS_JA
-                       else "bootc / rpm-ostree not found")
+            self.toast("rpm-ostree が見つかりません" if IS_JA
+                       else "rpm-ostree not found")
             return
         try:
             cmd = ["pkexec", backend, "rollback"]

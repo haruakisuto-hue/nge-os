@@ -44,8 +44,10 @@ old_tail = '''        self.page_classes = {}
 new_tail = '''        self.page_classes = {}
         self.current_group = None
         self._user_css_provider = None
+        self._accent_monitor = None
         self._load_pages()
         self._apply_user_css()
+        self._watch_accent_css()
         # 最初のグループを選択（サイドバーの行選択と同期）
         first_row = (self.sidebar_listbox.get_row_at_index(0)
                      if self.sidebar_listbox is not None else None)
@@ -212,6 +214,22 @@ new_select = '''    def _select_group(self, group_id):
         if group_id and group_id != self.current_group:
             self._select_group(group_id)
 
+    def _watch_accent_css(self):
+        """アクセント CSS の変更を監視して即時反映する"""
+        try:
+            os.makedirs(CONFIG_DIR, exist_ok=True)
+            monitor = Gio.File.new_for_path(CONFIG_DIR).monitor_directory(
+                Gio.FileMonitorFlags.NONE, None)
+
+            def _on_changed(_mon, file, _other, _event):
+                if file is not None and file.get_basename() == "accent.css":
+                    GLib.idle_add(lambda: (self._apply_user_css(), False)[1])
+
+            monitor.connect("changed", _on_changed)
+            self._accent_monitor = monitor
+        except Exception:
+            self._accent_monitor = None
+
     def _apply_user_css(self):
         """ユーザーアクセント CSS を読み込み直す"""
         accent_css = os.path.join(CONFIG_DIR, "accent.css")
@@ -231,10 +249,15 @@ new_select = '''    def _select_group(self, group_id):
                 provider.load_from_path(accent_css)
                 Gtk.StyleContext.add_provider_for_display(
                     display, provider,
-                    Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+                    Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 5)
                 self._user_css_provider = provider
             except Exception:
                 pass
+        # アクセント変更を全ウィジェットへ即時反映
+        try:
+            self.queue_draw()
+        except Exception:
+            pass
 
     def apply_color_scheme(self, mode):
         app = self.get_application()
@@ -410,6 +433,9 @@ new_accent = '''    def _set_accent(self, hex_color):
             f"@define-color accent_hover_color {hover};\\n"
             f"@define-color ng_accent {hex_color};\\n"
             f"@define-color ng_accent_hover {hover};\\n"
+            f"@define-color ng_accent_fg #ffffff;\\n"
+            f"@define-color theme_selected_bg_color {hex_color};\\n"
+            f"@define-color theme_selected_fg_color #ffffff;\\n"
         )
 
         # パネル内で即時反映
@@ -471,6 +497,24 @@ new_accent = '''    def _set_accent(self, hex_color):
                         "    alpha: 1.0,\\n"
                         "})\\n"
                     )
+        except Exception:
+            pass
+
+        # GNOME / libadwaita 標準のアクセント設定にも反映（対応アプリは即時反映）
+        try:
+            target = hex_color.lstrip("#").upper()
+            palette = {
+                "blue": "#3584E4", "teal": "#2190A4", "green": "#3A944A",
+                "yellow": "#C88800", "orange": "#ED5B00", "red": "#E62D42",
+                "pink": "#D56199", "purple": "#9141AC", "slate": "#6F8396",
+            }
+            def _dist(h):
+                h = h.lstrip("#")
+                return sum((int(h[i:i + 2], 16) - int(target[i:i + 2], 16)) ** 2
+                           for i in (0, 2, 4))
+            name = min(palette, key=lambda k: _dist(palette[k]))
+            run_async(["gsettings", "set", "org.gnome.desktop.interface",
+                       "accent-color", name])
         except Exception:
             pass
 

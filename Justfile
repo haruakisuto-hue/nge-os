@@ -121,6 +121,14 @@ build $target_image=image_name $tag=default_tag:
     LABELS+=("--label" "org.opencontainers.image.title={{ image_name }}")
     LABELS+=("--label" "org.opencontainers.image.vendor={{ repo_organization }}")
 
+    # Pass through optional NgeOS version build args
+    if [[ -n "${NGEOS_VERSION:-}" ]]; then
+        BUILD_ARGS+=("--build-arg" "NGEOS_VERSION=${NGEOS_VERSION}")
+    fi
+    if [[ -n "${NGEOS_FEDORA_DERIVED:-}" ]]; then
+        BUILD_ARGS+=("--build-arg" "NGEOS_FEDORA_DERIVED=${NGEOS_FEDORA_DERIVED}")
+    fi
+
     # This actually builds the image!
     PODMAN_BUILD_ARGS=("${BUILD_ARGS[@]}" "${LABELS[@]}" --pull=newer --tag "${target_image}:${tag}" --file Containerfile)
 

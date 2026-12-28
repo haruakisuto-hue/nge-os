@@ -566,13 +566,28 @@ class PersonalizationPage(BasePage):
         accent_css = os.path.expanduser("~/.config/gtk-4.0/ngeos-accent.css")
         try:
             os.makedirs(os.path.dirname(accent_css), exist_ok=True)
+            hover = self._lighten(hex_color, 0.1)
+            tokens = (
+                f"@define-color accent_color {hex_color};\n"
+                f"@define-color accent_bg_color {hex_color};\n"
+                f"@define-color accent_fg_color #ffffff;\n"
+                f"@define-color accent_hover_color {hover};\n"
+                f"@define-color ng_accent {hex_color};\n"
+                f"@define-color ng_accent_hover {hover};\n"
+                f"@define-color ng_accent_fg #ffffff;\n"
+            )
             with open(accent_css, "w") as f:
-                f.write(
-                    f"@define-color accent_color {hex_color};\n"
-                    f"@define-color accent_bg_color {hex_color};\n"
-                    f"@define-color accent_fg_color #ffffff;\n"
-                    f"@define-color accent_hover_color {self._lighten(hex_color, 0.1)};\n"
-                )
+                f.write(tokens)
+            # パネル内で即時反映用のアクセント CSS も更新
+            try:
+                panel_accent = os.path.expanduser("~/.config/ngeos/accent.css")
+                os.makedirs(os.path.dirname(panel_accent), exist_ok=True)
+                with open(panel_accent, "w") as f:
+                    f.write(tokens)
+                if hasattr(self.window, "_apply_user_css"):
+                    self.window._apply_user_css()
+            except Exception:
+                pass
             # 既存 gtk.css に @import を追加
             gtk_css = os.path.expanduser("~/.config/gtk-4.0/gtk.css")
             import_line = '@import url("ngeos-accent.css");\n'
@@ -677,12 +692,24 @@ class PersonalizationPage(BasePage):
         scale = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, adjustment=adj)
         scale.set_size_request(180, -1)
         scale.set_valign(Gtk.Align.CENTER)
-        scale.connect("value-changed", self._on_text_scale)
+        scale.connect("value-changed", self._on_text_scale_changed)
+        gesture = Gtk.GestureClick()
+        gesture.set_button(1)
+        gesture.connect("released",
+                        lambda g, n, x, y: self._apply_text_scale(scale))
+        scale.add_controller(gesture)
+        focus = Gtk.EventControllerFocus()
+        focus.connect("leave", lambda c: self._apply_text_scale(scale))
+        scale.add_controller(focus)
         scale_row.add_suffix(scale)
         scale_row.add_suffix(self.scale_lbl)
         grp.add(scale_row)
 
-    def _on_text_scale(self, scale):
+    def _on_text_scale_changed(self, scale):
+        val = round(scale.get_value(), 1)
+        self.scale_lbl.set_text(f"{val:.1f}×")
+
+    def _apply_text_scale(self, scale):
         val = round(scale.get_value(), 1)
         self.scale_lbl.set_text(f"{val:.1f}×")
         run_async(["gsettings", "set",

@@ -163,8 +163,6 @@ def get_timezone():
 def get_deployment():
     if shutil.which("rpm-ostree"):
         return run("rpm-ostree status 2>/dev/null | head -n 3", "unknown")
-    if shutil.which("bootc"):
-        return run("bootc status 2>/dev/null | head -n 3", "unknown")
     return "unknown"
 
 

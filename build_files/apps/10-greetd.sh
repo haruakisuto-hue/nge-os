@@ -66,7 +66,7 @@ rm -f /etc/xdg/autostart/cosmic-initial-setup.desktop 2>/dev/null || true
 systemctl enable greetd.service 2>/dev/null || \
     systemctl enable cosmic-greeter.service 2>/dev/null || true
 systemctl enable bluetooth.service 2>/dev/null || true
-systemctl enable bootc-fetch-apply-updates.timer 2>/dev/null || true
+systemctl enable rpm-ostreed-automatic.timer 2>/dev/null || true
 systemctl set-default graphical.target 2>/dev/null || true
 
 mkdir -p /home/setup/.config/autostart

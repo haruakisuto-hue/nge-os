@@ -92,6 +92,10 @@ class NgeOSCenterWindow(Adw.ApplicationWindow):
              "プロセス・CPU／メモリ・サービスを管理" if IS_JA else "Manage processes, CPU/memory and services",
              "utilities-system-monitor-symbolic",
              lambda: safe_popen(["/usr/local/bin/ngeos-task-manager"])),
+            ("NgeOS ファイル" if IS_JA else "NgeOS Files",
+             "ファイルやフォルダの閲覧・検索・管理" if IS_JA else "Browse, search and manage files and folders",
+             "system-file-manager-symbolic",
+             lambda: safe_popen(["/usr/local/bin/ngeos-files"])),
             ("Debian アプリストア（Synaptic）" if IS_JA else "Debian App Store (Synaptic)",
              "apt パッケージを GUI で導入" if IS_JA else "Browse and install apt packages",
              "package-x-generic-symbolic",
@@ -138,7 +142,7 @@ class NgeOSCenterWindow(Adw.ApplicationWindow):
             ("■ 圧倒的な堅牢性（イミュータブル構造）",
              "本OSを破壊することは本当に難しいです。"),
             ("■ システムのアップデート方法",
-             "設定アプリのアップデート画面、またはターミナルで次のコマンドを実行してください：\n\n    sudo bootc upgrade\n\n実行後、再起動すると新しい NgeOS イメージが反映されます。\n\nロールバック：\n\n    sudo bootc rollback\n\n→ 再起動。"),
+             "設定アプリのアップデート画面、またはターミナルで次のコマンドを実行してください：\n\n    sudo rpm-ostree upgrade\n\n実行後、再起動すると新しい NgeOS イメージが反映されます。\n\nロールバック：\n\n    sudo rpm-ostree rollback\n\n→ 再起動。"),
             ("■ 免責事項",
              "debファイルや外部パッケージなどをインストールした場合のデータの損害については一切責任を問いません。"),
         ] if IS_JA else [
@@ -153,7 +157,7 @@ class NgeOSCenterWindow(Adw.ApplicationWindow):
             ("■ Rock-Solid Reliability (Immutable Design)",
              "Breaking this OS is truly difficult."),
             ("■ How to Update NgeOS",
-             "Use the Update page in Settings, or run in a terminal:\n\n    sudo bootc upgrade\n\nThen reboot.\n\nTo roll back:\n\n    sudo bootc rollback\n\nthen reboot."),
+             "Use the Update page in Settings, or run in a terminal:\n\n    sudo rpm-ostree upgrade\n\nThen reboot.\n\nTo roll back:\n\n    sudo rpm-ostree rollback\n\nthen reboot."),
             ("■ Disclaimer",
              "We assume no responsibility for any data loss or damage resulting from installing external packages."),
         ]
