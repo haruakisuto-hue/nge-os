@@ -21,6 +21,52 @@ cat > /etc/fonts/conf.d/65-ngeos-cjk.conf << 'EOF'
     <family>sans-serif</family>
     <prefer>
       <family>Noto Sans CJK JP</family>
+      <family>Noto Sans CJK SC</family>
+      <family>Noto Sans CJK KR</family>
+    </prefer>
+  </alias>
+  <alias>
+    <family>serif</family>
+    <prefer>
+      <family>Noto Serif CJK JP</family>
+      <family>Noto Serif CJK SC</family>
+      <family>Noto Serif CJK KR</family>
+    </prefer>
+  </alias>
+  <alias>
+    <family>monospace</family>
+    <prefer>
+      <family>Noto Sans Mono CJK JP</family>
+    </prefer>
+  </alias>
+</fontconfig>
+EOF
+
+# Flatpak アプリごとに plain <dir> の fontconfig drop-in を生成する。
+# Flatpak 1.18+ は /run/host/font-dirs.xml を <remap-dir> だけで生成するため、
+# Chromium/Electron が内蔵する新しい fontconfig (cache-11) はホストの
+# cache-9 を読めず、ホストフォント (CJK を含む) が見えなくなる。
+# ユーザー設定 (conf.d) は 50-flatpak.conf の後に読み込まれるため、
+# ここに plain <dir> を置くと remap-dir を上書きして再スキャンが走る。
+cat > /usr/local/bin/ngeos-flatpak-font-cache << 'EOF'
+#!/bin/bash
+# ホストの fontconfig キャッシュを再構築
+command -v fc-cache >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1 || true
+
+command -v flatpak >/dev/null 2>&1 || exit 0
+
+HOST_FONT_DIRS_CONF='<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>/run/host/fonts</dir>
+  <dir>/run/host/local-fonts</dir>
+  <dir>/run/host/user-fonts</dir>
+  <alias>
+    <family>sans-serif</family>
+    <prefer>
+      <family>Noto Sans CJK JP</family>
+      <family>Noto Sans CJK SC</family>
+      <family>Noto Sans CJK KR</family>
     </prefer>
   </alias>
   <alias>
@@ -35,20 +81,20 @@ cat > /etc/fonts/conf.d/65-ngeos-cjk.conf << 'EOF'
       <family>Noto Sans Mono CJK JP</family>
     </prefer>
   </alias>
-</fontconfig>
-EOF
+</fontconfig>'
 
-# Flatpak アプリのフォントキャッシュをログイン時に再構築
-cat > /usr/local/bin/ngeos-flatpak-font-cache << 'EOF'
-#!/bin/bash
-command -v flatpak >/dev/null 2>&1 || exit 0
-fc-cache -f >/dev/null 2>&1 || true
-for d in "$HOME"/.var/app/*/cache/fontconfig; do
-    [ -d "$d" ] || continue
-    rm -rf "$d"
+for appdir in "$HOME"/.var/app/*/; do
+    [ -d "$appdir" ] || continue
+    confd="$appdir/config/fontconfig/conf.d"
+    mkdir -p "$confd"
+    target="$confd/99-ngeos-flatpak-host-fonts.conf"
+    printf '%s\n' "$HOST_FONT_DIRS_CONF" > "$target"
+    # キャッシュ形式の不一致を避けるため、キャッシュを破棄して再スキャンを強制
+    rm -rf "$appdir/cache/fontconfig"
 done
 EOF
 chmod +x /usr/local/bin/ngeos-flatpak-font-cache
+
 cat > /etc/xdg/autostart/ngeos-flatpak-font-cache.desktop << 'EOF'
 [Desktop Entry]
 Name=NgeOS Flatpak Font Cache
@@ -74,3 +120,5 @@ Type=Application
 NoDisplay=true
 X-GNOME-Autostart-enabled=true
 EOF
+
+echo "=== 06-flathub.sh done ==="

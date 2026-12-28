@@ -107,7 +107,25 @@ class SystemPage(BasePage):
             ("balanced",    "バランス" if IS_JA else "Balanced"),
             ("performance", "パフォーマンス" if IS_JA else "Performance"),
         ]
-        current = run("powerprofilesctl get 2>/dev/null", "balanced")
+        import shutil
+        if shutil.which("powerprofilesctl"):
+            current = run("powerprofilesctl get 2>/dev/null", "balanced")
+        elif shutil.which("busctl"):
+            out = run("busctl get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile 2>/dev/null", "")
+            current = "balanced"
+            for name in ("power-saver", "balanced", "performance"):
+                if name in out:
+                    current = name
+                    break
+        elif shutil.which("tuned-adm"):
+            out = run("tuned-adm active 2>/dev/null", "")
+            current = "balanced"
+            if "powersave" in out:
+                current = "power-saver"
+            elif "throughput-performance" in out or "performance" in out:
+                current = "performance"
+        else:
+            current = "balanced"
         for key, label in modes:
             row = Adw.ActionRow()
             row.set_title(label)
@@ -119,11 +137,47 @@ class SystemPage(BasePage):
             pwr_grp.add(row)
 
     def _set_power_mode(self, mode):
-        try:
-            subprocess.Popen(["powerprofilesctl", "set", mode])
-            self.toast(f"電源モードを {mode} にしました")
-        except Exception as e:
-            self.toast(f"エラー: {e}")
+        import shutil
+        # powerprofilesctl
+        ppdctl = shutil.which("powerprofilesctl")
+        if ppdctl:
+            try:
+                subprocess.Popen([ppdctl, "set", mode])
+                self.toast(f"電源モードを {mode} にしました")
+                return
+            except Exception as e:
+                pass
+        # D-Bus (power-profiles-daemon / tuned-ppd)
+        busctl = shutil.which("busctl")
+        if busctl:
+            try:
+                r = subprocess.run(
+                    [busctl, "set-property", "net.hadess.PowerProfiles",
+                     "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles",
+                     "ActiveProfile", "s", mode],
+                    capture_output=True, text=True, timeout=10)
+                if r.returncode == 0:
+                    self.toast(f"電源モードを {mode} にしました")
+                    return
+            except Exception:
+                pass
+        # tuned-adm フォールバック
+        tuned = shutil.which("tuned-adm")
+        if tuned:
+            tuned_profile = {
+                "power-saver": "powersave",
+                "balanced": "balanced",
+                "performance": "throughput-performance",
+            }.get(mode, mode)
+            try:
+                r = subprocess.run(["pkexec", tuned, "profile", tuned_profile],
+                                   capture_output=True, text=True, timeout=20)
+                if r.returncode == 0:
+                    self.toast(f"電源モードを {mode} にしました")
+                    return
+            except Exception:
+                pass
+        self.toast("電源モードを変更できません" if IS_JA else "Could not change power mode")
 
     # ------------------------------------------------------------------
     def _build_storage(self):

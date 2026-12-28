@@ -30,7 +30,7 @@ def collect_version_info():
     ver = read_kv("/usr/share/ngeos/version")
     osrel = read_kv("/etc/os-release")
     return {
-        "ngeos_version": ver.get("NGEOS_VERSION", "0.2.2"),
+        "ngeos_version": ver.get("NGEOS_VERSION", "0.2.3"),
         "ngeos_codename": ver.get("NGEOS_CODENAME", "Aurora"),
         "ngeos_base": ver.get("NGEOS_BASE", "Fedora 44 (bootc)"),
         "ngeos_desktop": ver.get("NGEOS_DESKTOP", "COSMIC"),
