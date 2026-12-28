@@ -55,4 +55,3 @@ fi
 
 echo "[OK] Bootloader and runtime fixes applied"
 echo "=== 57-bootloader-and-runtime-fixes.sh done ==="
-EOF
