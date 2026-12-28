@@ -47,7 +47,7 @@ class UpdateScreenWindow(Adw.ApplicationWindow):
         btn_box.append(self.btn_start)
         grp_btn.add(btn_box)
 
-                grp_status = Adw.PreferencesGroup()
+        grp_status = Adw.PreferencesGroup()
         grp_status.set_title("更新ステータス" if IS_JA else "Update Status")
         page.add(grp_status)
 
