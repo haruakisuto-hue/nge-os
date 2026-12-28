@@ -227,11 +227,11 @@ class UpdatePage(BasePage):
         super().__init__(window, **kwargs)
 
     def build(self):
-        self._build_whats_new()
         self._build_current()
         self._build_manual_update()
         self._build_auto_update()
         self._build_history()
+        self._build_whats_new()
 
     # ==================================================================
     # 新着情報（オフラインのリリースノート）
