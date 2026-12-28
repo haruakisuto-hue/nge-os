@@ -211,6 +211,17 @@ class SystemPage(BasePage):
             self._set_cosmic_tiling,
         )
 
+        # パネル・ドックのレイアウトを初期状態に戻す
+        row = Adw.ActionRow()
+        row.set_title("パネル・ドックのレイアウトを初期状態に戻す" if IS_JA else "Reset panel and dock layout")
+        row.set_subtitle("NgeOS 標準の配置に戻します" if IS_JA else "Restore the NgeOS default layout")
+        btn = Gtk.Button(label="リセット" if IS_JA else "Reset")
+        btn.set_valign(Gtk.Align.CENTER)
+        btn.connect("clicked", lambda b: (run_async(["/usr/local/bin/ngeos-reset-layout"]), self.toast("レイアウトを初期状態に戻しました" if IS_JA else "Layout reset")))
+
+        row.add_suffix(btn)
+        grp.add(row)
+
         # ワークスペース数
         ws_count = run("gsettings get org.gnome.desktop.wm.preferences num-workspaces",
                        "4").replace("'", "")

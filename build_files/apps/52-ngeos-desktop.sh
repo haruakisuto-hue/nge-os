@@ -237,5 +237,39 @@ image/png=org.gnome.Loupe.desktop
 application/pdf=org.gnome.Papers.desktop
 EOF
 
+# レイアウト初期化スクリプト（ユーザーが現在のレイアウトを初期状態に戻す）
+cat > /usr/local/bin/ngeos-reset-layout << 'RESETEOF'
+#!/bin/bash
+set -euo pipefail
+cfg="$HOME/.config/cosmic"
+mkdir -p "$cfg/com.system76.CosmicPanel/v1" \
+         "$cfg/com.system76.CosmicPanel.Panel/v1" \
+         "$cfg/com.system76.CosmicPanel.Dock/v1" \
+         "$cfg/com.system76.CosmicAppList/v1"
+
+printf '["Panel", "Dock"]\n' > "$cfg/com.system76.CosmicPanel/v1/entries"
+printf 'Top\n'   > "$cfg/com.system76.CosmicPanel.Panel/v1/anchor"
+printf 'S\n'     > "$cfg/com.system76.CosmicPanel.Panel/v1/size"
+printf 'Never\n' > "$cfg/com.system76.CosmicPanel.Panel/v1/autohide"
+printf '0.92\n'  > "$cfg/com.system76.CosmicPanel.Panel/v1/opacity"
+printf 'true\n'  > "$cfg/com.system76.CosmicPanel.Panel/v1/expand_to_edges"
+printf 'Some(["com.system76.CosmicAppletTime"])\n' \
+    > "$cfg/com.system76.CosmicPanel.Panel/v1/plugins_center"
+printf '%s\n' 'Some((["com.system76.CosmicPanelWorkspacesButton", "com.system76.CosmicPanelAppButton"], ["com.system76.CosmicAppletInputSources", "com.system76.CosmicAppletA11y", "com.system76.CosmicAppletStatusArea", "com.system76.CosmicAppletTiling", "com.system76.CosmicAppletAudio", "com.system76.CosmicAppletBluetooth", "com.system76.CosmicAppletNetwork", "com.system76.CosmicAppletBattery", "com.system76.CosmicAppletNotifications", "com.system76.CosmicAppletPower"]))' \
+    > "$cfg/com.system76.CosmicPanel.Panel/v1/plugins_wings"
+printf 'Bottom\n' > "$cfg/com.system76.CosmicPanel.Dock/v1/anchor"
+printf 'M\n'      > "$cfg/com.system76.CosmicPanel.Dock/v1/size"
+printf 'Never\n'  > "$cfg/com.system76.CosmicPanel.Dock/v1/autohide"
+printf '0.92\n'   > "$cfg/com.system76.CosmicPanel.Dock/v1/opacity"
+printf 'false\n'  > "$cfg/com.system76.CosmicPanel.Dock/v1/expand_to_edges"
+printf 'Some(["com.system76.CosmicAppList"])\n' \
+    > "$cfg/com.system76.CosmicPanel.Dock/v1/plugins_center"
+printf 'None\n'   > "$cfg/com.system76.CosmicPanel.Dock/v1/plugins_wings"
+printf '%s\n' '["org.ngeos.ControlPanel", "org.ngeos.Files", "com.system76.CosmicTerm", "com.system76.CosmicStore"]' \
+    > "$cfg/com.system76.CosmicAppList/v1/favorites"
+echo "OK"
+RESETEOF
+chmod +x /usr/local/bin/ngeos-reset-layout
+
 echo "[OK] NgeOS COSMIC defaults installed"
 echo "=== 52-ngeos-desktop.sh done ==="

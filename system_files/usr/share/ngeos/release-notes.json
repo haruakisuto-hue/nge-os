@@ -2,29 +2,6 @@
   "schema": 1,
   "releases": [
     {
-      "version": "0.2.3.1",
-      "codename": "Aurora",
-      "date": "2026-12-28",
-      "title": {
-        "ja": "NgeOS 0.2.3.1 Aurora (Fedora 由来の更新)",
-        "en": "NgeOS 0.2.3.1 Aurora (Fedora-derived update)"
-      },
-      "summary": {
-        "ja": "この更新は Fedora から自動的にビルドされた更新です。Fedora ベースの安定性・セキュリティ更新を含みますが、詳細は不明です。",
-        "en": "This update is automatically built from Fedora. It includes Fedora-based stability and security updates, but details are unknown."
-      },
-      "changes": [
-        {
-          "ja": "Fedora 由来 — Fedora ベースの更新を自動ビルドで取り込みました",
-          "en": "Fedora-derived — Fedora-based updates imported via automatic build"
-        },
-        {
-          "ja": "バージョン表記 — Fedora 由来の更新は末尾の番号を 1 つ進めます（例: 0.2.3.1）",
-          "en": "Versioning — Fedora-derived updates bump the last number (e.g. 0.2.3.1)"
-        }
-      ]
-    },
-    {
       "version": "0.2.3",
       "codename": "Aurora",
       "date": "2026-12-28",

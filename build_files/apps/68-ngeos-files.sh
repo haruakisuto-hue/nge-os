@@ -659,6 +659,20 @@ class FilesWindow(Adw.ApplicationWindow):
                 dbl.connect("pressed", self._on_double_click)
                 view.add_controller(dbl)
 
+        # ドラッグ＆ドロップでファイルを取り込めるようにする
+        for view in (self._column_view, self._grid_view):
+            try:
+                drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
+                drop.connect("drop", self._on_drop_files)
+                view.add_controller(drop)
+            except Exception:
+                try:
+                    drop = Gtk.DropTarget.new(str, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
+                    drop.connect("drop", self._on_drop_files)
+                    view.add_controller(drop)
+                except Exception:
+                    pass
+
         content.append(right)
         root.append(content)
 
@@ -1362,6 +1376,39 @@ class FilesWindow(Adw.ApplicationWindow):
         self._update_actions()
         self._reload()
         return False
+
+    def _on_drop_files(self, target, value, x, y):
+        try:
+            gfiles = value.get_files()
+        except Exception:
+            gfiles = []
+        paths = []
+        for gf in gfiles or []:
+            try:
+                p = gf.get_path()
+            except Exception:
+                p = None
+            if p:
+                paths.append(p)
+        if not paths:
+            return False
+        if is_in_trash(self._current):
+            self._toast(tr("ゴミ箱にはドロップできません",
+                           "You cannot drop items into Trash"))
+            return False
+        # 同じファイルシステムなら移動、そうでなければコピー
+        try:
+            dest_dev = os.stat(self._current).st_dev
+            move = all(os.path.exists(p) and os.stat(p).st_dev == dest_dev
+                       for p in paths)
+        except Exception:
+            move = False
+        self._clipboard = {
+            "mode": "cut" if move else "copy",
+            "paths": paths,
+        }
+        self._paste()
+        return True
 
     def _new_folder(self):
         if is_in_trash(self._current):
