@@ -45,7 +45,7 @@ cat > /usr/share/ngeos/version << EOF
 NGEOS_VERSION=${NGEOS_VERSION_FULL}
 NGEOS_CODENAME=Aurora
 NGEOS_BASE=Fedora 44 (bootc)
-NGEOS_DESKTOP=COSMIC
+NGEOS_DESKTOP=XFCE
 EOF
 
 # リリースノートに現在バージョンのエントリが無ければ自動生成（Fedora 由来更新向け）

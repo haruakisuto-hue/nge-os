@@ -1741,8 +1741,8 @@ class FilesWindow(Adw.ApplicationWindow):
 
     def _open_terminal(self):
         path = self._current
-        if shutil.which("cosmic-term"):
-            cmd = ["cosmic-term", "-e", "bash", "-c",
+        if shutil.which("xfce4-terminal"):
+            cmd = ["xfce4-terminal", "-e", "bash", "-c",
                    f"cd {shlex.quote(path)} && exec bash"]
         elif shutil.which("x-terminal-emulator"):
             cmd = ["x-terminal-emulator"]

@@ -548,11 +548,11 @@ class AccountsPage(BasePage):
 vt = 1
 
 [initial_session]
-command = "cosmic-session"
+command = "xfce4-session"
 user = "{username}"
 
 [default_session]
-command = "cosmic-greeter"
+command = "lightdm-gtk-greeter"
 user = "greetd"
 '''
         else:
@@ -560,7 +560,7 @@ user = "greetd"
 vt = 1
 
 [default_session]
-command = "cosmic-greeter"
+command = "lightdm-gtk-greeter"
 user = "greetd"
 '''
 

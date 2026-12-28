@@ -131,7 +131,7 @@ def get_version_info():
         "version":  ver.get("NGEOS_VERSION", "0.2.0"),
         "codename": ver.get("NGEOS_CODENAME", "Aurora"),
         "base":     ver.get("NGEOS_BASE", "Fedora 44 (bootc)"),
-        "desktop":  ver.get("NGEOS_DESKTOP", "COSMIC"),
+        "desktop":  ver.get("NGEOS_DESKTOP", "XFCE"),
         "kernel":   platform.release(),
         "arch":     platform.machine(),
     }

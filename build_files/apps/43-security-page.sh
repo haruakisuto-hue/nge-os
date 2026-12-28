@@ -470,7 +470,7 @@ class SecurityPage(BasePage):
 
     def _open_log(self):
         try:
-            subprocess.Popen(["cosmic-term", "-e", "bash", "-c",
+            subprocess.Popen(["xfce4-terminal", "-e", "bash", "-c",
                               f"ls -la {CLAM_LOG_DIR}/ 2>/dev/null; echo ''; "
                               f"tail -50 $(ls -t {CLAM_LOG_DIR}/scan-*.log 2>/dev/null | head -1) 2>/dev/null; "
                               "read -p 'Enterキーで閉じます...'"])

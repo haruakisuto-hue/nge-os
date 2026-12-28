@@ -36,7 +36,7 @@ def safe_popen(cmd):
         subprocess.Popen(cmd)
     except FileNotFoundError:
         subprocess.Popen([
-            "cosmic-term", "-e", "bash", "-c",
+            "xfce4-terminal", "-e", "bash", "-c",
             f"echo 'コマンドが見つかりません: {cmd[0]}'; read -p 'Enterキーで閉じます...'"
         ])
     except Exception as e:

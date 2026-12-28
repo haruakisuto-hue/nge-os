@@ -18,17 +18,17 @@ PROFILES_PATH = os.path.expanduser("~/.config/ngeos/workspace-profiles.json")
 
 DEFAULT_PROFILES = [
     {"id": "dev", "name_ja": "開発セット（エディタ + ターミナル）", "name_en": "Development (Editor + Terminal)",
-     "commands": ["cosmic-edit", "cosmic-term"]},
+     "commands": ["cosmic-edit", "xfce4-terminal"]},
     {"id": "office", "name_ja": "オフィスセット（ファイル + ターミナル）", "name_en": "Office (Files + Terminal)",
-     "commands": ["cosmic-files", "cosmic-term"]},
+     "commands": ["thunar", "xfce4-terminal"]},
     {"id": "wine", "name_ja": "Wine 環境セット（設定 + ターミナル）", "name_en": "Wine Kit (winecfg + Terminal)",
-     "commands": ["winecfg", "cosmic-term"]},
+     "commands": ["winecfg", "xfce4-terminal"]},
     {"id": "monitor", "name_ja": "監視セット（システム診断 + ディスク健康診断）", "name_en": "Monitor (Doctor + Disk Health)",
      "commands": ["/usr/local/bin/ngeos-doctor", "/usr/local/bin/ngeos-disk-health"]},
 ]
 
 def run_in_term(cmd_str):
-    subprocess.Popen(["cosmic-term", "-e", "bash", "-c",
+    subprocess.Popen(["xfce4-terminal", "-e", "bash", "-c",
                       f"{cmd_str}; echo ''; read -p 'Enterキーで閉じます...'"])
 
 def load_profiles():

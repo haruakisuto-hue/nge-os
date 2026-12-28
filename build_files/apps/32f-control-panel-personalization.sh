@@ -327,51 +327,8 @@ class PersonalizationPage(BasePage):
     def _set_wallpaper(self, path):
         write_theme_cfg("WALLPAPER", path)
 
-        # COSMIC 背景設定（Dark/Light およびテーマバンドルを含む全ファイルに反映）
-        import glob as _glob
-        cosmic_dirs = [
-            os.path.expanduser("~/.config/cosmic"),
-        ]
-        targets = []
-        for base in cosmic_dirs:
-            if not os.path.isdir(base):
-                continue
-            for root, _dirs, files in os.walk(base):
-                if os.path.basename(root) == "v1" and "all" in files:
-                    p = os.path.join(root, "all")
-                    if ("Background" in root or "CosmicBackground" in root) and p not in targets:
-                        targets.append(p)
-        if not targets:
-            targets.append(os.path.expanduser(
-                "~/.config/cosmic/com.system76.CosmicBackground/v1/all"))
-        for cosmic_bg in targets:
-            try:
-                os.makedirs(os.path.dirname(cosmic_bg), exist_ok=True)
-                # 既存ファイルがあれば source 行だけ置換、無ければ新規作成
-                if os.path.exists(cosmic_bg):
-                    with open(cosmic_bg, "r", encoding="utf-8") as f:
-                        content = f.read()
-                    import re
-                    content = re.sub(
-                        r'source:\s*(Path|Color)\([^)]*\)',
-                        f'source: Path("{path}")', content)
-                    with open(cosmic_bg, "w", encoding="utf-8") as f:
-                        f.write(content)
-                else:
-                    with open(cosmic_bg, "w", encoding="utf-8") as f:
-                        f.write(
-                            "(\n"
-                            '    output: "all",\n'
-                            f'    source: Path("{path}"),\n'
-                            "    filter_by_theme: true,\n"
-                            "    rotation_frequency: 300,\n"
-                            "    filter_method: Lanczos,\n"
-                            "    scaling_mode: Zoom,\n"
-                            "    sampling_method: Alphanumeric,\n"
-                            ")\n"
-                        )
-            except Exception:
-                pass
+        # XFCE 背景設定
+        run_async(["/usr/local/bin/ngeos-xfce-apply-wallpaper", path])
 
         # GNOME フォールバック（GNOME アプリ用）
         run_async([

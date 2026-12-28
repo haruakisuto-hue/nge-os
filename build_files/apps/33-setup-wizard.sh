@@ -558,11 +558,11 @@ if [ "{autologin}" = "true" ]; then
 vt = 1
 
 [initial_session]
-command = "cosmic-session"
+command = "xfce4-session"
 user = "{self.username}"
 
 [default_session]
-command = "cosmic-greeter"
+command = "lightdm-gtk-greeter"
 user = "greetd"
 GEOF
     chmod 0644 /etc/greetd/config.toml
@@ -570,8 +570,7 @@ else
     cp /etc/greetd/config.toml.login /etc/greetd/config.toml
 fi
 # 壁紙
-mkdir -p "/home/{self.username}/.config/cosmic/com.system76.CosmicBackground/v1"
-cat > "/home/{self.username}/.config/cosmic/com.system76.CosmicBackground/v1/all" << 'BGEOF'
+run_async(["/usr/local/bin/ngeos-xfce-apply-wallpaper"])
 (
     output: "all",
     source: Path("/usr/share/backgrounds/ngeos/default.png"),

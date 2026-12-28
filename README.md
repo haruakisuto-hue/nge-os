@@ -12,7 +12,7 @@ Nvidia製gpuでは動作しません。ご了承ください。
 インストーラーにはlive環境は搭載されていません。
 まだベータ版ですので常用機には向きません。（なお、制作者である私は常用しています。）
 Next 
-**NgeOS** は、`bootc` ベースのイミュータブルな OS 基盤と **COSMIC デスクトップ環境** を組み合わせたカスタム OSです。
+**NgeOS** は、`bootc` ベースのイミュータブルな OS 基盤と **XFCE デスクトップ環境** を組み合わせたカスタム OSです。
 **n**ext-**ge**nerationの略です。
 Linuxというと使いたくなくなってしまうような人でも簡単に使えるOSをつくりたいというコンセプトです。
 
@@ -21,9 +21,9 @@ Ngeの略としては
 
 ### 主な特徴
 
-* **イミュータブル基盤 & COSMIC デスクトップ**：`bootc` による堅牢なイメージ管理、COSMIC デスクトップ環境・ログイン画面（`cosmic-greeter` / `greetd`）、初回起動 OOBE / ウェルカム画面に対応。
+* **イミュータブル基盤 & XFCE デスクトップ**：`bootc` による堅牢なイメージ管理、XFCE デスクトップ環境・ログイン画面（`lightdm-gtk-greeter` / `lightdm`）、初回起動 OOBE / ウェルカム画面に対応。
 * **日本語環境**：Fcitx5 + Mozc（`ja_JP` ロケール自動起動）と Noto Sans CJK JP を標準導入し、Wine 向けフォント共有・置換設定も組み込み。
-* **アプリ導入の選択肢**：COSMIC ストア（Flathub）に加え、Distrobox（`ngeos-deb`）を活用した Debian アプリストア（Synaptic）や `.deb` ダブルクリック導入にも対応。
+* **アプリ導入の選択肢**：アプリストア（GNOME Software / Flathub）に加え、Distrobox（`ngeos-deb`）を活用した Debian アプリストア（Synaptic）や `.deb` ダブルクリック導入にも対応。
 * **Windows アプリ・ゲーム対応**：Wine / Winetricks と用途別プレフィックス管理、および Flathub / ストア経由の Steam によるゲームプレイに対応。
 * **コンテナ & OS 開発**：Podman（Docker 互換）・Distrobox・Git を整備し、隔離環境での開発や OS イメージ作成を支援。
 * **Aurora UI テーマ**：全 GTK4 / GTK3 アプリ共通の独自テーマ。角丸ガラス調のカード、アクセント連動の配色、ライト／ダーク自動切替、そして上品なモーション（カードのライズ、スイッチのスプリング、ポップオーバーの出現、フォーカスグローなど）を備えています。モーション低減設定にも対応します。
@@ -31,7 +31,7 @@ Ngeの略としては
 * **ホーム**：設定アプリを開くと最初に表示される概要ページ。バージョン・稼働時間・メモリ／ストレージ使用量・バッテリー、セキュリティとバックアップの状態をひと目で確認でき、よく使うページへすぐ移動できます。
 * **タスクマネージャー**：独自のタスクマネージャー。プロセスの検索・並び替え・終了／強制終了、CPU／メモリ使用率のライブグラフとコア別使用率、systemd サービスの開始／停止／再起動ができます。
 * **ファイルマネージャー**：独自のファイルマネージャー「NgeOS Files」。フォルダ移動、名前検索、リスト／グリッド表示、並び替え、新しいフォルダ、名前変更、コピー／切り取り／貼り付け、ゴミ箱（元に戻す・空にする）、「…で開く」、プロパティに対応し、フォルダを開く既定アプリとして登録されます。
-* **デスクトップ**：COSMIC のパネルとドックの位置を変更できます。構成は NgeOS 標準レイアウトに固定し、ドックへのアプレット追加はできません（アプリのピン留めは可能）。壁紙の自動切り替えも設定できます。既定の壁紙・アクセントカラー・パネル設定は `/etc/skel` に同梱しています。
+* **デスクトップ**：XFCE を採用し、下部パネル + docklike による Windows 風タスクバーを標準にしています。レイアウトは NgeOS 標準に固定し、NgeOS 設定アプリから初期状態に戻せます。既定の壁紙・テーマ・パネル設定は `/etc/skel` に同梱しています。
 * **インストーラー**：`disk_config/iso.toml` の Anaconda Web UI（言語選択・Asia/Tokyo・jp106）を NgeOS ロゴとダークテーマでブランド化しています。インストール後は `bootc switch` で NgeOS イメージを取得します。
 * **時刻同期**：起動直後に NTP（chrony）を有効化し、時刻を自動同期します。
 * **多言語**：主要言語のロケールと言語パックを導入し、設定アプリから言語を切り替えられます。
@@ -71,7 +71,7 @@ Ngeの略としては
 * **`ngeos-window-helper`**：作業セット起動＆ディスプレイ確認
 * **`ngeos-msinfo`**：システム情報（Windows の msinfo32 相当）
 * **`ngeos-ver`**：NgeOS のバージョン情報（winver 相当、`ngever` でも起動）
-* **`ngeos-open-tweaks`**：COSMIC Tweaks の起動ツール
+* **`ngeos-open-tweaks`**：XFCE 設定の起動ツール
 
 ### 免責事項
 
@@ -84,15 +84,15 @@ Ngeの略としては
 This OS contains some AI-generated code. 
 Still under development. Coming soon.Please note that this does not work on NVIDIA GPUs.
 The installer does not include a live environment.
-NgeOS (short for **N**ext-**GE**neration OS) is a custom, bootc-based immutable operating system featuring the COSMIC desktop environment.
-**NgeOS** is a custom OS build script and utility suite combining a **`bootc`-based immutable system** with the **COSMIC desktop environment**.
+NgeOS (short for **N**ext-**GE**neration OS) is a custom, bootc-based immutable operating system featuring the XFCE desktop environment.
+**NgeOS** is a custom OS build script and utility suite combining a **`bootc`-based immutable system** with the **XFCE desktop environment**.
 It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winetricks, ClamAV, Podman / Distrobox, Flathub, and a collection of GTK4 / libadwaita tools for daily tasks and system maintenance.
 
 ### Key Features
 
-* **Immutable Base & COSMIC Desktop**: Supports `bootc` image updates/status, COSMIC desktop & greeter (`cosmic-greeter` / `greetd`), first-boot OOBE, and a welcome screen.
+* **Immutable Base & XFCE Desktop**: Supports `bootc` image updates/status, XFCE desktop & greeter (`lightdm-gtk-greeter` / `lightdm`), first-boot OOBE, and a welcome screen.
 * **Japanese Support**: Installs Fcitx5 + Mozc (auto-started on `ja_JP` locale) and Noto Sans CJK JP, including font sharing and replacement mappings for Wine.
-* **Flexible App Installation**: Supports COSMIC Store (Flathub) as well as a Distrobox-backed (`ngeos-deb`) Debian App Store (Synaptic) and `.deb` double-click installation.
+* **Flexible App Installation**: Supports GNOME Software (Flathub) as well as a Distrobox-backed (`ngeos-deb`) Debian App Store (Synaptic) and `.deb` double-click installation.
 * **Windows Apps & Gaming**: Provides Wine / Winetricks, multi-prefix management, and gaming support via Steam.
 * **Containers & OS Development**: Includes Podman (Docker-compatible), Distrobox, and Git for isolated development and OS image workflows.
 * **Aurora UI Theme**: A single refined theme for every GTK4 / GTK3 app. It adds rounded glass cards, accent-aware colors, automatic light/dark switching, and subtle motion (card rise, switch spring, popover reveal, focus glow, and more), and respects reduced-motion settings.
@@ -100,7 +100,7 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **Home**: The first page when Settings opens. It shows the version, uptime, memory and storage usage, battery, and security and backup status at a glance, with shortcuts to common pages.
 * **Task Manager**: A custom task manager. Search, sort and end processes (or force end), see live CPU and memory graphs with per-core usage, and start, stop or restart systemd services.
 * **File Manager**: A custom file manager, NgeOS Files. It supports folder navigation, name search, list and grid views, sorting, new folders, rename, copy/cut/paste, Trash (restore and empty), Open With, and properties, and it is registered as the default app for opening folders.
-* **Desktop**: Move the COSMIC panel and dock to any edge. The layout is fixed to the NgeOS default and applets cannot be added to the dock (app pinning is allowed). Wallpaper rotation is also configurable. Default wallpaper, accent color and panel settings ship in `/etc/skel`.
+* **Desktop**: Uses XFCE with a Windows-style bottom panel and docklike taskbar. The layout is fixed to the NgeOS default and can be reset from NgeOS Settings. Default wallpaper, theme and panel settings ship in `/etc/skel`.
 * **Installer**: The Anaconda Web UI in `disk_config/iso.toml` (language selection, Asia/Tokyo, jp106) is branded with the NgeOS logo and dark theme. After install, it runs `bootc switch` to fetch the NgeOS image.
 * **Time Sync**: Enables NTP (chrony) on boot and syncs the clock automatically.
 * **Multilingual**: Installs locale and language packs for major languages; switch languages in Settings.
@@ -140,7 +140,7 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **`ngeos-window-helper`**: Workset launcher & display/session inspection
 * **`ngeos-msinfo`**: System information (msinfo32 equivalent)
 * **`ngeos-ver`**: NgeOS version information (winver equivalent, also `ngever`)
-* **`ngeos-open-tweaks`**: Launcher for COSMIC Tweaks
+* **`ngeos-open-tweaks`**: Launcher for XFCE settings
 
 ### Disclaimer
 

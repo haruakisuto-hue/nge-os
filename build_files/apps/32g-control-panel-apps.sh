@@ -71,17 +71,17 @@ class AppsPage(BasePage):
             row = Adw.ActionRow()
             row.set_title("Flatpak アプリなし" if IS_JA
                           else "No Flatpak apps")
-            row.set_subtitle("COSMIC Store からアプリを追加" if IS_JA
-                             else "Add apps from COSMIC Store")
+            row.set_subtitle("アプリストアからアプリを追加" if IS_JA
+                             else "Add apps from the app store")
             grp.add(row)
 
-        # COSMIC Store を開く
+        # アプリストアを開く
         self.action_row(
             grp,
-            "COSMIC Store を開く" if IS_JA else "Open COSMIC Store",
+            "アプリストアを開く" if IS_JA else "Open App Store",
             "アプリを検索・インストール" if IS_JA
             else "Search and install apps",
-            lambda: subprocess.Popen(["cosmic-store"]),
+            lambda: subprocess.Popen(["gnome-software"]),
         )
 
     def _confirm_uninstall(self, app_id, name):

@@ -3,7 +3,7 @@ set -euo pipefail
 
 cat > /usr/local/bin/ngeos-box-setup << 'EOF'
 #!/bin/bash
-cosmic-term -e bash -c '
+xfce4-terminal -e bash -c '
 echo "===================================================="
 echo "  NgeOS Distrobox 環境プリセット作成ツール"
 echo "===================================================="

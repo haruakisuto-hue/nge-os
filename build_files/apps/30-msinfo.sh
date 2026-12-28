@@ -70,7 +70,7 @@ def collect_info():
     info["ip"] = run("ip -br addr show scope global | awk '{print $1\": \"$3}'", "unknown")
     info["gateway"] = run("ip route | awk '/default/{print $3}' | head -1", "unknown")
     info["dns"] = run("resolvectl status 2>/dev/null | awk '/DNS Servers/{getline; print $1; exit}'", "unknown")
-    info["desktop"] = os.environ.get("XDG_CURRENT_DESKTOP", "COSMIC")
+    info["desktop"] = os.environ.get("XDG_CURRENT_DESKTOP", "XFCE")
     info["session_type"] = os.environ.get("XDG_SESSION_TYPE", "wayland")
     info["locale"] = get_system_locale()
     info["deployment"] = get_deployment_info()

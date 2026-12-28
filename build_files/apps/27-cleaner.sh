@@ -13,7 +13,7 @@ sys.path.insert(0, "/usr/lib/ngeos")
 from ngeos_ui import IS_JA
 
 def run_in_term(cmd_str):
-    subprocess.Popen(["cosmic-term", "-e", "bash", "-c",
+    subprocess.Popen(["xfce4-terminal", "-e", "bash", "-c",
                       f"{cmd_str}; echo ''; read -p 'Enterキーで閉じます...'"])
 
 class CleanerWindow(Adw.ApplicationWindow):
