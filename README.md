@@ -32,7 +32,7 @@ Ngeの略としては
 * **タスクマネージャー**：独自のタスクマネージャー。プロセスの検索・並び替え・終了／強制終了、CPU／メモリ使用率のライブグラフとコア別使用率、systemd サービスの開始／停止／再起動ができます。
 * **ファイルマネージャー**：独自のファイルマネージャー「NgeOS Files」。フォルダ移動、名前検索、リスト／グリッド表示、並び替え、新しいフォルダ、名前変更、コピー／切り取り／貼り付け、ゴミ箱（元に戻す・空にする）、「…で開く」、プロパティに対応し、フォルダを開く既定アプリとして登録されます。
 * **デスクトップ**：XFCE を採用し、下部パネル + docklike による Windows 風タスクバーを標準にしています。レイアウトは NgeOS 標準に固定し、NgeOS 設定アプリから初期状態に戻せます。既定の壁紙・テーマ・パネル設定は `/etc/skel` に同梱しています。
-* **インストーラー**：`disk_config/iso.toml` の Anaconda Web UI（言語選択・Asia/Tokyo・jp106）を NgeOS ロゴとダークテーマでブランド化しています。インストール後は `bootc switch` で NgeOS イメージを取得します。
+* **インストーラー**：`disk_config/netinstall.ks` を Fedora Everything netinst ISO に埋め込み、インストール時に NgeOS イメージをレジストリからダウンロードします（ネットダウンロードタイプ）。Anaconda Web UI（言語選択・Asia/Tokyo・jp106）を NgeOS ロゴとダークテーマでブランド化しています。
 * **時刻同期**：起動直後に NTP（chrony）を有効化し、時刻を自動同期します。
 * **多言語**：主要言語のロケールと言語パックを導入し、設定アプリから言語を切り替えられます。
 * **オフラインの更新内容表示**：リリースノートはイメージ内の `release-notes.json` から読み込み、GitHub などのネットワークには依存しません。アップデート画面と初回セットアップウィザードで同じ内容を表示します。
@@ -101,7 +101,7 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **Task Manager**: A custom task manager. Search, sort and end processes (or force end), see live CPU and memory graphs with per-core usage, and start, stop or restart systemd services.
 * **File Manager**: A custom file manager, NgeOS Files. It supports folder navigation, name search, list and grid views, sorting, new folders, rename, copy/cut/paste, Trash (restore and empty), Open With, and properties, and it is registered as the default app for opening folders.
 * **Desktop**: Uses XFCE with a Windows-style bottom panel and docklike taskbar. The layout is fixed to the NgeOS default and can be reset from NgeOS Settings. Default wallpaper, theme and panel settings ship in `/etc/skel`.
-* **Installer**: The Anaconda Web UI in `disk_config/iso.toml` (language selection, Asia/Tokyo, jp106) is branded with the NgeOS logo and dark theme. After install, it runs `bootc switch` to fetch the NgeOS image.
+* **Installer**: Embeds `disk_config/netinstall.ks` into a Fedora Everything netinst ISO and downloads the NgeOS image from the registry during install (network-download type). The Anaconda Web UI (language selection, Asia/Tokyo, jp106) is branded with the NgeOS logo and dark theme.
 * **Time Sync**: Enables NTP (chrony) on boot and syncs the clock automatically.
 * **Multilingual**: Installs locale and language packs for major languages; switch languages in Settings.
 * **Offline Release Notes**: Release notes come from `release-notes.json` inside the image. No network or GitHub is needed. The update page and the first-boot wizard show the same content.

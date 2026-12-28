@@ -2,6 +2,33 @@
   "schema": 1,
   "releases": [
     {
+      "version": "0.3.0",
+      "codename": "Aurora",
+      "date": "2026-12-28",
+      "title": {
+        "ja": "NgeOS 0.3.0 Aurora",
+        "en": "NgeOS 0.3.0 Aurora"
+      },
+      "summary": {
+        "ja": "ISO をネットダウンロードタイプに変更しました。インストール時に NgeOS イメージをレジストリから取得するため、ISO サイズを抑えつつ常に最新イメージを導入できます。",
+        "en": "Switched the ISO to a network-download type that fetches the NgeOS image from the registry during install, keeping the ISO smaller and always up to date."
+      },
+      "changes": [
+        {
+          "ja": "ISO — Fedora Everything netinst ベース + Kickstart で NgeOS イメージをネットワークから取得",
+          "en": "ISO — Fedora Everything netinst base + Kickstart fetching the NgeOS image over the network"
+        },
+        {
+          "ja": "ビルド — GitHub Actions で netinst ISO を自動生成（mkksiso）",
+          "en": "Build — auto-build netinst ISO in GitHub Actions via mkksiso"
+        },
+        {
+          "ja": "既存ツール — NgeOS 専用ツール・設定アプリ・XFCE レイアウトを維持",
+          "en": "Existing tools — kept NgeOS tools, settings app, and XFCE layout"
+        }
+      ]
+    },
+    {
       "version": "0.2.4",
       "codename": "Aurora",
       "date": "2026-12-28",

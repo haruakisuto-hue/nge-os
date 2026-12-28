@@ -355,9 +355,28 @@ build-qcow2 $target_image=("localhost/" + image_name) $tag=default_tag: && (_bui
 [group('Build Virtal Machine Image')]
 build-raw $target_image=("localhost/" + image_name) $tag=default_tag: && (_build-bib target_image tag "raw" "disk_config/disk.toml")
 
-# Build an ISO virtual machine image
+# Build a network-install ISO (downloads the NgeOS image during install)
 [group('Build Virtal Machine Image')]
-build-iso $target_image=("localhost/" + image_name) $tag=default_tag: && (_build-bib target_image tag "iso" "disk_config/iso.toml")
+build-iso:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ARCH="$(uname -m)"
+    case "${ARCH}" in
+        x86_64) ISO_ARCH="x86_64" ;;
+        aarch64) ISO_ARCH="aarch64" ;;
+        *) echo "Unsupported arch: ${ARCH}"; exit 1 ;;
+    esac
+    ISO_NAME="Fedora-Everything-netinst-${ISO_ARCH}-44-1.7.iso"
+    ISO_URL="https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/${ISO_ARCH}/iso/${ISO_NAME}"
+    mkdir -p output/bootiso
+    if [[ ! -f "${ISO_NAME}" ]]; then
+        curl -L -o "${ISO_NAME}" "${ISO_URL}"
+    fi
+    podman run --rm -v "$(pwd):/work:Z" fedora:44 bash -c '
+        set -euxo pipefail
+        dnf install -y lorax >/dev/null
+        mkksiso /work/disk_config/netinstall.ks "/work/'"${ISO_NAME}"'" /work/output/bootiso/install.iso
+    '
 
 # Rebuild a QCOW2 virtual machine image
 [group('Build Virtal Machine Image')]
@@ -367,9 +386,29 @@ rebuild-qcow2 $target_image=("localhost/" + image_name) $tag=default_tag: && (_r
 [group('Build Virtal Machine Image')]
 rebuild-raw $target_image=("localhost/" + image_name) $tag=default_tag: && (_rebuild-bib target_image tag "raw" "disk_config/disk.toml")
 
-# Rebuild an ISO virtual machine image
+# Rebuild a network-install ISO (downloads the NgeOS image during install)
 [group('Build Virtal Machine Image')]
-rebuild-iso $target_image=("localhost/" + image_name) $tag=default_tag: && (_rebuild-bib target_image tag "iso" "disk_config/iso.toml")
+rebuild-iso:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    ARCH="$(uname -m)"
+    case "${ARCH}" in
+        x86_64) ISO_ARCH="x86_64" ;;
+        aarch64) ISO_ARCH="aarch64" ;;
+        *) echo "Unsupported arch: ${ARCH}"; exit 1 ;;
+    esac
+    ISO_NAME="Fedora-Everything-netinst-${ISO_ARCH}-44-1.7.iso"
+    ISO_URL="https://download.fedoraproject.org/pub/fedora/linux/releases/44/Everything/${ISO_ARCH}/iso/${ISO_NAME}"
+    rm -f output/bootiso/install.iso
+    mkdir -p output/bootiso
+    if [[ ! -f "${ISO_NAME}" ]]; then
+        curl -L -o "${ISO_NAME}" "${ISO_URL}"
+    fi
+    podman run --rm -v "$(pwd):/work:Z" fedora:44 bash -c '
+        set -euxo pipefail
+        dnf install -y lorax >/dev/null
+        mkksiso /work/disk_config/netinstall.ks "/work/'"${ISO_NAME}"'" /work/output/bootiso/install.iso
+    '
 
 # Run a virtual machine with the specified image type and configuration
 _run-vm $target_image $tag $type $config:
@@ -384,7 +423,11 @@ _run-vm $target_image $tag $type $config:
 
     # Build the image if it does not exist
     if [[ ! -f "${image_file}" ]]; then
-        just "build-${type}" "$target_image" "$tag"
+        if [[ "$type" == "iso" ]]; then
+            just build-iso
+        else
+            just "build-${type}" "$target_image" "$tag"
+        fi
     fi
 
     # Determine an available port to use
