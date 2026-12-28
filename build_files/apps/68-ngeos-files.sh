@@ -1995,6 +1995,10 @@ class FilesWindow(Adw.ApplicationWindow):
 
         pop = Gtk.PopoverMenu.new_from_model(menu)
         try:
+            pop.set_size_request(260, -1)
+        except Exception:
+            pass
+        try:
             pop.set_parent(view)
             pop.set_has_arrow(False)
             rect = Gdk.Rectangle()
