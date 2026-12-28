@@ -57,7 +57,7 @@ else
 fi
 EOF
 chmod +x /usr/local/bin/ngeos-select-lightdm-config
-systemctl enable ngeos-lightdm-config.service 2>/dev/null || true
+systemctl enable ngeos-lightdm-config.service
 
 # LightDM の見た目
 cat > /etc/lightdm/lightdm-gtk-greeter.conf << 'EOF'
@@ -74,10 +74,10 @@ position=center
 EOF
 
 systemctl disable greetd.service 2>/dev/null || true
-systemctl enable lightdm.service 2>/dev/null || true
+systemctl enable lightdm.service
 systemctl enable bluetooth.service 2>/dev/null || true
 systemctl enable rpm-ostreed-automatic.timer 2>/dev/null || true
-systemctl set-default graphical.target 2>/dev/null || true
+systemctl set-default graphical.target
 
 # 初回セットアップ用ユーザーの自動起動
 mkdir -p /home/setup/.config/autostart

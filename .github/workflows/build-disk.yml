@@ -121,9 +121,11 @@ jobs:
         run: |
           set -euox pipefail
           mkdir -p ./output/bootiso
-          podman run --rm -v "$(pwd):/work:Z" fedora:44 bash -c '
+          sudo podman run --rm --privileged \
+            --security-opt label=type:unconfined_t \
+            -v "$(pwd):/work:Z" fedora:44 bash -c '
             set -euxo pipefail
-            dnf install -y lorax
+            dnf install -y lorax mtools dosfstools isomd5sum fedora-logos
             mkksiso /work/disk_config/netinstall.ks "/work/${{ steps.iso-url.outputs.iso_name }}" /work/output/bootiso/install.iso
           '
 
