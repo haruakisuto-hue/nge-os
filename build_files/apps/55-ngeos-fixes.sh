@@ -15,9 +15,10 @@ set -euo pipefail
 # ----------------------------------------------------------------------------
 cat > /usr/local/bin/ngeos-apply-cosmic-accent << 'EOF'
 #!/usr/bin/env python3
-"""COSMIC のアクセントカラーを設定する（ライト／ダーク両方）。"""
+"""NgeOS のアクセントカラーを GTK3 / GTK4 に設定する。"""
 import os
 import sys
+
 
 def main():
     accent = sys.argv[1] if len(sys.argv) > 1 else "#2f6bff"
@@ -29,31 +30,38 @@ def main():
         print(f"Invalid color: {accent}", file=sys.stderr)
         return 1
     try:
-        r = int(h[0:2], 16) / 255.0
-        g = int(h[2:4], 16) / 255.0
-        b = int(h[4:6], 16) / 255.0
+        r = int(h[0:2], 16)
+        g = int(h[2:4], 16)
+        b = int(h[4:6], 16)
     except ValueError:
         print(f"Invalid color: {accent}", file=sys.stderr)
         return 1
-
-    ron = (
-        "Some(Color {\n"
-        f"    red: {r:.4f},\n"
-        f"    green: {g:.4f},\n"
-        f"    blue: {b:.4f},\n"
-        "    alpha: 1.0,\n"
-        "})\n"
+    hover = "#{:02x}{:02x}{:02x}".format(min(255, r + 24), min(255, g + 24), min(255, b + 24))
+    tokens = (
+        f"@define-color accent_color {accent};\n"
+        f"@define-color accent_bg_color {accent};\n"
+        f"@define-color accent_fg_color #ffffff;\n"
+        f"@define-color accent_hover_color {hover};\n"
+        f"@define-color ng_accent {accent};\n"
+        f"@define-color ng_accent_hover {hover};\n"
+        f"@define-color ng_accent_fg #ffffff;\n"
+        f"@define-color theme_selected_bg_color {accent};\n"
+        f"@define-color theme_selected_fg_color #ffffff;\n"
     )
-    for sub in (
-        "com.system76.CosmicTheme.Dark.Builder",
-        "com.system76.CosmicTheme.Light.Builder",
-    ):
-        d = os.path.expanduser(f"~/.config/cosmic/{sub}/v1")
-        os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "accent"), "w", encoding="utf-8") as f:
-            f.write(ron)
-    print(f"[OK] COSMIC accent -> {accent}")
+    for rel in (".config/gtk-4.0/ngeos-accent.css",
+                ".config/ngeos/accent.css"):
+        path = os.path.expanduser(rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(tokens)
+    gtk3 = os.path.expanduser(".config/gtk-3.0/gtk.css")
+    os.makedirs(os.path.dirname(gtk3), exist_ok=True)
+    with open(gtk3, "w", encoding="utf-8") as f:
+        f.write('@import url("/usr/share/themes/NgeOS-Fluent/gtk-3.0/gtk.css");\n')
+        f.write(tokens)
+    print(f"[OK] accent -> {accent}")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
@@ -106,37 +114,15 @@ pattern = re.compile(
     re.S)
 match = pattern.search(c)
 
-new_methods = '''    def _cosmic_comp_file(self, key):
-        return os.path.join(
-            os.path.expanduser("~/.config/cosmic"),
-            "com.system76.CosmicComp", "v1", key)
-
-    def _get_cosmic_tiling(self):
-        # COSMIC は gsettings ではなく RON ファイルで設定する
-        try:
-            with open(self._cosmic_comp_file("autotile"), encoding="utf-8") as f:
-                return f.read().strip().lower() == "true"
-        except Exception:
-            pass
-        # システム既定値
-        try:
-            with open("/usr/share/cosmic/com.system76.CosmicComp/v1/autotile",
-                      encoding="utf-8") as f:
-                return f.read().strip().lower() == "true"
-        except Exception:
-            return False
+new_methods = '''    def _get_cosmic_tiling(self):
+        out = run("xfconf-query -c xfwm4 -p /general/tile_on_move 2>/dev/null", "false")
+        return out.strip().lower() == "true"
 
     def _set_cosmic_tiling(self, sw, _pspec):
-        enabled = bool(sw.get_active())
-        try:
-            path = self._cosmic_comp_file("autotile")
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                f.write("true\\n" if enabled else "false\\n")
-            self.toast("タイル配置を変更しました" if IS_JA else "Tiling updated")
-        except Exception as e:
-            self.toast(f"設定を保存できませんでした: {e}" if IS_JA
-                       else f"Could not save setting: {e}")
+        val = "true" if sw.get_active() else "false"
+        run_async(["xfconf-query", "-c", "xfwm4", "-p", "/general/tile_on_move", "-n", "-t", "bool", "-s", val])
+        run_async(["xfconf-query", "-c", "xfwm4", "-p", "/general/snap_to_border", "-n", "-t", "bool", "-s", val])
+        self.toast("ウィンドウのスナップを変更しました" if IS_JA else "Window snapping updated")
 
 '''
 if "_cosmic_comp_file" not in c:

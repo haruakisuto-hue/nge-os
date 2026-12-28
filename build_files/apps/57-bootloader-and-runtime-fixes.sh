@@ -68,7 +68,7 @@ chmod 0755 /run/rpcbind /var/lib/nfs /var/lib/nfs/statd /var/lib/nfs/statd/sm /v
 # ビルド時に tmpfiles を適用
 systemd-tmpfiles --create /etc/tmpfiles.d/ngeos-rpcbind.conf 2>/dev/null || true
 
-# 画面読み上げ (orca) が無い環境での cosmic-session の失敗を避ける
+# 画面読み上げ (orca) が無い環境での xfce4-session の失敗を避ける
 dnf5 install -y --skip-broken orca 2>/dev/null || dnf install -y --skip-broken orca 2>/dev/null || true
 
 # bootupd の更新メタデータを再生成（GRUB/shim 更新後）

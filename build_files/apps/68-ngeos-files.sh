@@ -519,7 +519,7 @@ class FilesWindow(Adw.ApplicationWindow):
 
         # サイドバー
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        sidebar.set_size_request(200, -1)
+        sidebar.set_size_request(260, -1)
         side_title = Gtk.Label(label=tr("場所", "Places"), xalign=0.0)
         side_title.add_css_class("dim-label")
         side_title.add_css_class("caption-heading")
@@ -560,14 +560,19 @@ class FilesWindow(Adw.ApplicationWindow):
         self._column_view.set_show_column_separators(False)
         self._column_view.set_show_row_separators(True)
         try:
+            self._column_view.set_column_spacing(16)
+            self._column_view.set_row_spacing(2)
+        except Exception:
+            pass
+        try:
             self._column_view.set_single_click_activate(False)
         except Exception:
             pass
         self._add_name_column()
         self._add_text_column(tr("サイズ", "Size"),
-                              lambda o: o.size_text, width=100, xalign=1.0)
+                              lambda o: o.size_text, width=120, xalign=1.0)
         self._add_text_column(tr("更新日時", "Modified"),
-                              lambda o: o.time_text, width=150, xalign=0.0)
+                              lambda o: o.time_text, width=180, xalign=0.0)
         self._add_text_column(tr("種類", "Type"),
                               lambda o: o.type_text, width=150, xalign=0.0)
         list_scroll = Gtk.ScrolledWindow()
@@ -658,6 +663,20 @@ class FilesWindow(Adw.ApplicationWindow):
                 dbl.set_button(1)
                 dbl.connect("pressed", self._on_double_click)
                 view.add_controller(dbl)
+
+        # ドラッグ＆ドロップでファイルを取り込めるようにする
+        for view in (self._column_view, self._grid_view):
+            try:
+                drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
+                drop.connect("drop", self._on_drop_files)
+                view.add_controller(drop)
+            except Exception:
+                try:
+                    drop = Gtk.DropTarget.new(str, Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
+                    drop.connect("drop", self._on_drop_files)
+                    view.add_controller(drop)
+                except Exception:
+                    pass
 
         content.append(right)
         root.append(content)
@@ -865,10 +884,10 @@ class FilesWindow(Adw.ApplicationWindow):
             row = Gtk.ListBoxRow()
             row._path = path
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            box.set_margin_top(6)
-            box.set_margin_bottom(6)
-            box.set_margin_start(10)
-            box.set_margin_end(10)
+            box.set_margin_top(8)
+            box.set_margin_bottom(8)
+            box.set_margin_start(12)
+            box.set_margin_end(12)
             img = Gtk.Image.new_from_icon_name(icon_name)
             img.set_pixel_size(16)
             lbl = Gtk.Label(label=label, xalign=0.0)
@@ -1363,6 +1382,39 @@ class FilesWindow(Adw.ApplicationWindow):
         self._reload()
         return False
 
+    def _on_drop_files(self, target, value, x, y):
+        try:
+            gfiles = value.get_files()
+        except Exception:
+            gfiles = []
+        paths = []
+        for gf in gfiles or []:
+            try:
+                p = gf.get_path()
+            except Exception:
+                p = None
+            if p:
+                paths.append(p)
+        if not paths:
+            return False
+        if is_in_trash(self._current):
+            self._toast(tr("ゴミ箱にはドロップできません",
+                           "You cannot drop items into Trash"))
+            return False
+        # 同じファイルシステムなら移動、そうでなければコピー
+        try:
+            dest_dev = os.stat(self._current).st_dev
+            move = all(os.path.exists(p) and os.stat(p).st_dev == dest_dev
+                       for p in paths)
+        except Exception:
+            move = False
+        self._clipboard = {
+            "mode": "cut" if move else "copy",
+            "paths": paths,
+        }
+        self._paste()
+        return True
+
     def _new_folder(self):
         if is_in_trash(self._current):
             self._toast(tr("ゴミ箱では作成できません",
@@ -1689,8 +1741,8 @@ class FilesWindow(Adw.ApplicationWindow):
 
     def _open_terminal(self):
         path = self._current
-        if shutil.which("cosmic-term"):
-            cmd = ["cosmic-term", "-e", "bash", "-c",
+        if shutil.which("xfce4-terminal"):
+            cmd = ["xfce4-terminal", "-e", "bash", "-c",
                    f"cd {shlex.quote(path)} && exec bash"]
         elif shutil.which("x-terminal-emulator"):
             cmd = ["x-terminal-emulator"]
@@ -1942,6 +1994,10 @@ class FilesWindow(Adw.ApplicationWindow):
         menu.append_section(None, sec_misc)
 
         pop = Gtk.PopoverMenu.new_from_model(menu)
+        try:
+            pop.set_size_request(260, -1)
+        except Exception:
+            pass
         try:
             pop.set_parent(view)
             pop.set_has_arrow(False)

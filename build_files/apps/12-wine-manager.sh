@@ -15,7 +15,7 @@ from ngeos_ui import IS_JA
 BASE_DIR = os.path.expanduser("~/.local/share/ngeos-wine-prefixes")
 
 def launch_term(cmd):
-    subprocess.Popen(["cosmic-term", "-e", "bash", "-c",
+    subprocess.Popen(["xfce4-terminal", "-e", "bash", "-c",
                       f"{cmd}; echo ''; read -p 'Enterキーで閉じます...'"])
 
 class WineManagerWindow(Adw.ApplicationWindow):
@@ -65,7 +65,7 @@ class WineManagerWindow(Adw.ApplicationWindow):
             ("Wine 内の cmd.exe を開く" if IS_JA else "Open Wine cmd.exe",
              "Windows コマンドプロンプト相当の CLI を起動" if IS_JA else "Launch Windows-like command prompt",
              "utilities-terminal-symbolic",
-             lambda p: f"WINEPREFIX='{p}' cosmic-term -e wine cmd"),
+             lambda p: f"WINEPREFIX='{p}' xfce4-terminal -e wine cmd"),
             ("プレフィックスをバックアップ（tar.zst）" if IS_JA else "Backup Prefix (tar.zst)",
              "~/Backups/wine へ保存" if IS_JA else "Save under ~/Backups/wine",
              "document-save-symbolic",

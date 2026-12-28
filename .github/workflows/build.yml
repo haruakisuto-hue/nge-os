@@ -75,7 +75,7 @@ jobs:
           p = "system_files/usr/share/ngeos/release-notes.json"
           data = json.load(open(p, encoding="utf-8"))
           releases = data.get("releases", [])
-          current = releases[0]["version"] if releases else "0.2.3"
+          current = releases[0]["version"] if releases else "0.2.4"
           parts = current.split(".")
           try:
               parts[-1] = str(int(parts[-1]) + 1)

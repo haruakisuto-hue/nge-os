@@ -4,8 +4,8 @@ set -euo pipefail
 # ============================================================================
 # 修正1: cosmic-randr をインストール（COSMIC標準CLI）
 # ============================================================================
-dnf5 install -y cosmic-randr 2>/dev/null || \
-    echo "[WARN] cosmic-randr が入手できません（COSMIC に標準搭載のはず）"
+dnf5 install -y xrandr 2>/dev/null || \
+    dnf5 install -y xorg-x11-server-utils 2>/dev/null || true
 
 # ============================================================================
 # 修正2: system.py の _get_outputs を cosmic-randr 対応に書き換え
@@ -201,11 +201,13 @@ old_set = '''    def _set_display_mode(self, output, mode):
         self.toast(f"{output} を {mode} に変更しました")'''
 
 new_set = '''    def _set_display_mode(self, output, mode):
-        if run("command -v cosmic-randr 2>/dev/null", ""):
-            mode_arg = mode.replace("Hz", "")
-            run_async(["cosmic-randr", "mode", output, mode_arg])
+        base = mode.replace("Hz", "")
+        if "@" in base:
+            res, rate = base.split("@", 1)
+            run_async(["xrandr", "--output", output, "--mode", res,
+                       "--rate", rate])
         else:
-            run_async(["wlr-randr", "--output", output, "--mode", mode])
+            run_async(["xrandr", "--output", output, "--mode", base])
         self.toast(f"{output} を {mode} に変更しました")'''
 
 if old_set in content:
@@ -385,7 +387,7 @@ class AccessibilityPage(BasePage):
             gsettings_set("org.gnome.desktop.interface", "enable-animations", "true")
             self.toast("アニメーションを有効化しました" if IS_JA
                        else "Animations enabled")
-        run_async(["cosmic-session", "--reload"])
+        run_async(["xfce4-session", "--reload"])
 
     def _set_cursor_size(self, spin):
         val = int(spin.get_value())

@@ -30,10 +30,10 @@ def collect_version_info():
     ver = read_kv("/usr/share/ngeos/version")
     osrel = read_kv("/etc/os-release")
     return {
-        "ngeos_version": ver.get("NGEOS_VERSION", "0.2.3"),
+        "ngeos_version": ver.get("NGEOS_VERSION", "0.2.4"),
         "ngeos_codename": ver.get("NGEOS_CODENAME", "Aurora"),
         "ngeos_base": ver.get("NGEOS_BASE", "Fedora 44 (bootc)"),
-        "ngeos_desktop": ver.get("NGEOS_DESKTOP", "COSMIC"),
+        "ngeos_desktop": ver.get("NGEOS_DESKTOP", "XFCE"),
         "pretty_name": osrel.get("PRETTY_NAME", "NgeOS"),
         "kernel": os.uname().release,
         "arch": os.uname().machine,
@@ -100,10 +100,10 @@ class VerWindow(Adw.ApplicationWindow):
         desc = Gtk.Label()
         desc.set_markup(
             "<span size='small' weight='bold'>次世代のイミュータブル OS</span>\n"
-            "<span size='small'>COSMIC デスクトップと堅牢な設計で、壊れにくく安全に使えます。</span>"
+            "<span size='small'>XFCE デスクトップと堅牢な設計で、壊れにくく安全に使えます。</span>"
             if IS_JA else
             "<span size='small' weight='bold'>Next-generation Immutable OS</span>\n"
-            "<span size='small'>COSMIC desktop with a robust immutable design.</span>")
+            "<span size='small'>XFCE desktop with a robust immutable design.</span>")
         desc.set_justify(Gtk.Justification.CENTER)
         desc.set_margin_top(12)
         desc.add_css_class("dim-label")

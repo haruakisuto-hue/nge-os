@@ -106,6 +106,7 @@ class SecurityPage(BasePage):
         self._build_scan()
         self._build_realtime()
         self._build_hardware()
+        self._build_firewall()
         self._build_quarantine()
         self._build_notifications()
 
@@ -359,8 +360,8 @@ class SecurityPage(BasePage):
             ("secure_boot", "Secure Boot", "Secure Boot"),
             ("tpm", "TPM 2.0", "TPM 2.0"),
             ("selinux", "SELinux", "SELinux"),
-            ("firewall", "ファイアウォール" if IS_JA else "Firewall",
-                         "Firewall" if not IS_JA else "Firewall"),
+            ("firewall", "ファイアウォール状態" if IS_JA else "Firewall status",
+                         "Firewall status" if not IS_JA else "Firewall status"),
             ("disk_encryption", "ディスク暗号化" if IS_JA else "Disk encryption",
                                 "Disk encryption"),
         ]:
@@ -375,6 +376,31 @@ class SecurityPage(BasePage):
             lbl.add_css_class("ngeos-value")
             row.add_suffix(lbl)
             grp.add(row)
+
+    # ==================================================================
+    def _build_firewall(self):
+        self.heading("ファイアウォール" if IS_JA else "Firewall")
+        grp = self.group()
+
+        active = run("systemctl is-active firewalld 2>/dev/null", "inactive") == "active"
+        self.switch_row(
+            grp,
+            "ファイアウォールを有効にする" if IS_JA else "Enable firewall",
+            "firewalld でネットワークを保護します" if IS_JA
+            else "Protect the network with firewalld",
+            active,
+            self._toggle_firewall,
+        )
+
+    def _toggle_firewall(self, sw, _pspec):
+        if sw.get_active():
+            subprocess.Popen(["pkexec", "systemctl", "enable", "--now",
+                              "firewalld"])
+        else:
+            subprocess.Popen(["pkexec", "systemctl", "disable", "--now",
+                              "firewalld"])
+        self.toast("ファイアウォール設定を変更しました" if IS_JA
+                   else "Firewall setting updated")
 
     # ==================================================================
     def _build_quarantine(self):
@@ -444,7 +470,7 @@ class SecurityPage(BasePage):
 
     def _open_log(self):
         try:
-            subprocess.Popen(["cosmic-term", "-e", "bash", "-c",
+            subprocess.Popen(["xfce4-terminal", "-e", "bash", "-c",
                               f"ls -la {CLAM_LOG_DIR}/ 2>/dev/null; echo ''; "
                               f"tail -50 $(ls -t {CLAM_LOG_DIR}/scan-*.log 2>/dev/null | head -1) 2>/dev/null; "
                               "read -p 'Enterキーで閉じます...'"])

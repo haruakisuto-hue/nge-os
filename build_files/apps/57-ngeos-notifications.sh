@@ -74,10 +74,10 @@ class NotificationsPage(BasePage):
 
         self.action_row(
             grp,
-            "COSMIC の通知設定を開く" if IS_JA else "Open COSMIC notification settings",
-            "通知の詳細設定を COSMIC で行う" if IS_JA
-            else "Fine-tune notifications in COSMIC settings",
-            lambda: run_async(["cosmic-settings", "notifications"]),
+            "通知設定を開く" if IS_JA else "Open notification settings",
+            "XFCE の通知設定を行います" if IS_JA
+            else "Configure XFCE notifications",
+            lambda: run_async(["xfce4-notifyd-config"]),
         )
 
     def _build_cosmic(self):

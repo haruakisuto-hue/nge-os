@@ -23,7 +23,7 @@ def _read_version():
                     values[key] = value
     except Exception:
         pass
-    return (values.get("NGEOS_VERSION", "0.2.3"),
+    return (values.get("NGEOS_VERSION", "0.2.4"),
             values.get("NGEOS_CODENAME", "Aurora"))
 
 
@@ -80,11 +80,11 @@ class NgeOSCenterWindow(Adw.ApplicationWindow):
              "全設定を一か所に統合したコントロールパネル" if IS_JA else "Unified settings hub",
              "preferences-system-symbolic",
              lambda: safe_popen(["/usr/local/bin/ngeos-control-panel"])),
-            ("COSMIC ストアを開く" if IS_JA else "Open COSMIC Store",
+            ("アプリストアを開く" if IS_JA else "Open App Store",
              "アプリやSteamを検索・インストール" if IS_JA else "Search and install apps or Steam",
              "system-software-install-symbolic",
-             lambda: safe_popen(["cosmic-store"])),
-            ("COSMIC Tweaks を開く" if IS_JA else "Open COSMIC Tweaks",
+             lambda: safe_popen(["gnome-software"])),
+            ("XFCE 設定 を開く" if IS_JA else "Open XFCE 設定",
              "パネル・フォント・アニメーション調整" if IS_JA else "Customize panel, fonts, animations",
              "preferences-desktop-tweaks-symbolic",
              lambda: safe_popen(["/usr/local/bin/ngeos-open-tweaks"])),
@@ -111,7 +111,7 @@ class NgeOSCenterWindow(Adw.ApplicationWindow):
             ("ダウンロードフォルダをウイルススキャン" if IS_JA else "Scan Downloads Folder (ClamAV)",
              "ClamAV でマルウェアチェック" if IS_JA else "Check downloaded files for malware",
              "security-high-symbolic",
-             lambda: safe_popen(["cosmic-term", "-e", "bash", "-c",
+             lambda: safe_popen(["xfce4-terminal", "-e", "bash", "-c",
                 "echo '=== ClamAV スキャン開始 ==='; clamscan -r -i ~/Downloads; echo ''; read -p 'Enterキーで閉じます...'"])),
         ]
 
@@ -217,7 +217,7 @@ class NgeOSCenterWindow(Adw.ApplicationWindow):
 
         version_group = Adw.PreferencesGroup()
         page.add(version_group)
-        version_label = Gtk.Label(label=f"NgeOS ver{NGEOS_VERSION} ({NGEOS_CODENAME}) — Fedora 44 / COSMIC")
+        version_label = Gtk.Label(label=f"NgeOS ver{NGEOS_VERSION} ({NGEOS_CODENAME}) — Fedora 44 / XFCE")
         version_label.add_css_class("dim-label")
         version_label.set_halign(Gtk.Align.CENTER)
         version_label.set_margin_top(12)

@@ -35,7 +35,7 @@ ALL_TOOLS = [
     ("ナイトライト & 色温度", "Night Light & Color Temp", "色温度（ブルーライト軽減）調整", "Color temperature adjustment", "weather-clear-night-symbolic", "/usr/local/bin/ngeos-nightlight"),
     ("キャッシュ & 一時ファイル掃除", "Cache Cleaner", "キャッシュ・サムネイル・ジャーナル整理", "Clean caches, thumbnails & journals", "edit-clear-symbolic", "/usr/local/bin/ngeos-cleaner"),
     ("作業セット & ディスプレイ確認", "Workspace & Display Helper", "作業セット起動・解像度変更", "Launch workspace sets & manage displays", "video-display-symbolic", "/usr/local/bin/ngeos-window-helper"),
-    ("COSMIC Tweaks", "COSMIC Tweaks", "パネル・フォント・アニメーション調整", "Customize panel, fonts & animations", "preferences-desktop-tweaks-symbolic", "/usr/local/bin/ngeos-open-tweaks"),
+    ("XFCE 設定", "XFCE 設定", "パネル・フォント・アニメーション調整", "Customize panel, fonts & animations", "preferences-desktop-tweaks-symbolic", "/usr/local/bin/ngeos-open-tweaks"),
     ("システム情報 (msinfo32)", "System Information (msinfo32)", "OS・CPU・メモリ・GPU 等の詳細", "Detailed OS, CPU, memory & GPU info", "dialog-information-symbolic", "/usr/local/bin/ngeos-msinfo"),
     ("NgeOS について (ngever)", "About NgeOS (ngever)", "バージョン・ビルド情報", "Version & build information", "help-about-symbolic", "/usr/local/bin/ngeos-ver"),
 ]

@@ -60,7 +60,7 @@ class NgeOSProWindow(Adw.ApplicationWindow):
             ("作業セット & ディスプレイ確認" if IS_JA else "Workspace & Display Helper",
              "作業セット一括起動・解像度変更" if IS_JA else "Launch workspace sets & switch display modes",
              "video-display-symbolic", "/usr/local/bin/ngeos-window-helper"),
-            ("COSMIC Tweaks" if IS_JA else "COSMIC Tweaks",
+            ("XFCE 設定" if IS_JA else "XFCE 設定",
              "パネル・フォント・アニメーション調整" if IS_JA else "Customize panel, fonts, animations",
              "preferences-desktop-tweaks-symbolic", "/usr/local/bin/ngeos-open-tweaks"),
             ("システム情報 (msinfo32)" if IS_JA else "System Information (msinfo32)",

@@ -57,7 +57,7 @@ def get_version_info():
         "version":  ver.get("NGEOS_VERSION", "0.2.0"),
         "codename": ver.get("NGEOS_CODENAME", "Aurora"),
         "base":     ver.get("NGEOS_BASE", "Fedora 44 (bootc)"),
-        "desktop":  ver.get("NGEOS_DESKTOP", "COSMIC"),
+        "desktop":  ver.get("NGEOS_DESKTOP", "XFCE"),
         "kernel":   platform.release(),
         "arch":     platform.machine(),
     }
@@ -179,7 +179,7 @@ if [ -f /usr/share/ngeos/release-notes.json ] && [ ! -f /usr/share/ngeos/version
 NGEOS_VERSION=0.2.0
 NGEOS_CODENAME=Aurora
 NGEOS_BASE=Fedora 44 (bootc)
-NGEOS_DESKTOP=COSMIC
+NGEOS_DESKTOP=XFCE
 EOF
 fi
 
@@ -227,11 +227,11 @@ class UpdatePage(BasePage):
         super().__init__(window, **kwargs)
 
     def build(self):
-        self._build_whats_new()
         self._build_current()
         self._build_manual_update()
         self._build_auto_update()
         self._build_history()
+        self._build_whats_new()
 
     # ==================================================================
     # 新着情報（オフラインのリリースノート）

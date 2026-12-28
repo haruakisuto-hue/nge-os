@@ -5,7 +5,7 @@ cat > /usr/local/bin/ngeos-deb-installer << 'EOF'
 #!/bin/bash
 DEB_FILE="$(realpath "$1")"
 [ -f "$DEB_FILE" ] || exit 1
-cosmic-term -e bash -c '
+xfce4-terminal -e bash -c '
 DEB_PATH="$1"
 echo "=== NgeOS DEB インストーラー ==="
 echo "対象: $(basename "$DEB_PATH")"

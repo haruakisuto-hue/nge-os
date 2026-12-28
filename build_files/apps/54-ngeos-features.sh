@@ -12,111 +12,13 @@ set -euo pipefail
 # 1. デスクトップページ
 # ----------------------------------------------------------------------------
 cat << 'PYEOF' > /usr/lib/ngeos/panel/desktop.py
-"""デスクトップ — COSMIC パネル・ドックの位置と壁紙の回転"""
-import os
-import re
+"""デスクトップ — XFCE の壁紙とレイアウトを管理"""
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Gtk, Adw, GLib
+from gi.repository import Gtk, Adw
 
-from panel.common import BasePage, IS_JA, read_theme_cfg
-
-COSMIC_ROOT = os.path.expanduser("~/.config/cosmic")
-SYS_ROOT = "/usr/share/cosmic"
-
-COMPONENTS = {
-    "panel": "com.system76.CosmicPanel.Panel",
-    "dock":  "com.system76.CosmicPanel.Dock",
-    "comp":  "com.system76.CosmicComp",
-    "bg":    "com.system76.CosmicBackground",
-}
-
-
-def _user_dir(component):
-    return os.path.join(COSMIC_ROOT, COMPONENTS[component], "v1")
-
-
-def _sys_dir(component):
-    return os.path.join(SYS_ROOT, COMPONENTS[component], "v1")
-
-
-def read_setting(component, key, default=""):
-    for base in (_user_dir(component), _sys_dir(component)):
-        try:
-            with open(os.path.join(base, key), "r", encoding="utf-8") as f:
-                return f.read().strip()
-        except Exception:
-            continue
-    return default
-
-
-def write_setting(component, key, value):
-    try:
-        d = _user_dir(component)
-        os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, key), "w", encoding="utf-8") as f:
-            f.write(str(value).strip() + "\n")
-        return True
-    except Exception:
-        return False
-
-
-BG_FILE = os.path.join(_user_dir("bg"), "all")
-
-ROTATION_OPTIONS = [
-    ("off",   "オフ" if True else "Off", 0),
-    ("5min",  "5分", 300),
-    ("30min", "30分", 1800),
-    ("60min", "1時間", 3600),
-]
-
-
-def read_rotation():
-    try:
-        with open(BG_FILE, "r", encoding="utf-8") as f:
-            text = f.read()
-        m = re.search(r"rotation_frequency:\s*(\d+)", text)
-        if m:
-            return int(m.group(1))
-    except Exception:
-        pass
-    return 300
-
-
-def write_rotation(seconds):
-    wallpaper = read_theme_cfg().get("WALLPAPER",
-                                     "/usr/share/backgrounds/ngeos/default.png")
-    try:
-        os.makedirs(os.path.dirname(BG_FILE), exist_ok=True)
-        if os.path.exists(BG_FILE):
-            with open(BG_FILE, "r", encoding="utf-8") as f:
-                text = f.read()
-            if re.search(r"rotation_frequency:\s*\d+", text):
-                text = re.sub(r"rotation_frequency:\s*\d+",
-                              f"rotation_frequency: {int(seconds)}", text)
-            else:
-                text = text.rstrip()
-                if text.endswith(")"):
-                    text = re.sub(r"\)\s*$",
-                                  f"    rotation_frequency: {int(seconds)},\n)",
-                                  text)
-            with open(BG_FILE, "w", encoding="utf-8") as f:
-                f.write(text)
-        else:
-            with open(BG_FILE, "w", encoding="utf-8") as f:
-                f.write("(\n"
-                        '    output: "all",\n'
-                        f'    source: Path("{wallpaper}"),\n'
-                        "    filter_by_theme: true,\n"
-                        f"    rotation_frequency: {int(seconds)},\n"
-                        "    filter_method: Lanczos,\n"
-                        "    scaling_mode: Zoom,\n"
-                        "    sampling_method: Alphanumeric,\n"
-                        ")\n")
-        return True
-    except Exception:
-        return False
+from panel.common import BasePage, IS_JA, run_async
 
 
 class DesktopPage(BasePage):
@@ -124,137 +26,31 @@ class DesktopPage(BasePage):
     TITLE_JA = "デスクトップ"
 
     def build(self):
-        self._build_panel()
-        self._build_dock()
-        self._build_wallpaper()
-
-    # ------------------------------------------------------------------
-    # 共通UI
-    # ------------------------------------------------------------------
-    def _segmented(self, grp, title, subtitle, options, active_key, on_select):
-        row = Adw.ActionRow()
-        row.set_title(title)
-        if subtitle:
-            row.set_subtitle(subtitle)
-        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-        box.add_css_class("ngeos-segmented")
-        box.set_valign(Gtk.Align.CENTER)
-        buttons = []
-        for key, label in options:
-            btn = Gtk.ToggleButton(label=label)
-            btn.set_active(key == active_key)
-            btn.add_css_class("ngeos-segment")
-            btn.connect(
-                "toggled",
-                lambda b, k=key, bs=buttons: self._on_segment(b, k, bs, on_select))
-            buttons.append((key, btn))
-            box.append(btn)
-        row.add_suffix(box)
-        grp.add(row)
-        return row
-
-    def _on_segment(self, btn, key, buttons, on_select):
-        if not btn.get_active():
-            return
-        for k, b in buttons:
-            if k != key:
-                b.set_active(False)
-        if on_select(key):
-            self.toast("デスクトップ設定を保存しました" if IS_JA
-                       else "Desktop setting saved")
-        else:
-            self.toast("設定を保存できませんでした" if IS_JA
-                       else "Could not save setting")
-
-    # ------------------------------------------------------------------
-    # パネル（位置のみ変更可能。構成は NgeOS 標準に固定）
-    # ------------------------------------------------------------------
-    def _build_panel(self):
-        self.heading("パネル（タスクバー）" if IS_JA else "Panel (taskbar)")
-        grp = self.group(
-            description=("位置だけを変更できます。レイアウトは固定です。" if IS_JA
-                         else "Only the position can be changed. The layout is fixed."))
-
-        anchors = [("Top", "上" if IS_JA else "Top"),
-                   ("Bottom", "下" if IS_JA else "Bottom"),
-                   ("Left", "左" if IS_JA else "Left"),
-                   ("Right", "右" if IS_JA else "Right")]
-        current_anchor = read_setting("panel", "anchor", "Top")
-        self._segmented(
-            grp,
-            "位置" if IS_JA else "Position",
-            "パネルを画面のどの端に置くか" if IS_JA
-            else "Which edge the panel sits on",
-            anchors, current_anchor,
-            lambda k: write_setting("panel", "anchor", k),
-        )
-
-    # ------------------------------------------------------------------
-    # ドック（位置のみ変更可能。アプレット追加なし、ピン留めは可）
-    # ------------------------------------------------------------------
-    def _build_dock(self):
-        self.heading("ドック" if IS_JA else "Dock")
-        grp = self.group(
-            description=("位置だけを変更できます。アプリのピン留めは可能です。"
-                         if IS_JA else
-                         "Only the position can be changed. Pinning apps is allowed."))
-
-        anchors = [("Bottom", "下" if IS_JA else "Bottom"),
-                   ("Top", "上" if IS_JA else "Top"),
-                   ("Left", "左" if IS_JA else "Left"),
-                   ("Right", "右" if IS_JA else "Right")]
-        current_anchor = read_setting("dock", "anchor", "Bottom")
-        self._segmented(
-            grp,
-            "位置" if IS_JA else "Position",
-            "ドックを画面のどの端に置くか" if IS_JA
-            else "Which edge the dock sits on",
-            anchors, current_anchor,
-            lambda k: write_setting("dock", "anchor", k),
-        )
-
-    # ------------------------------------------------------------------
-    # 壁紙
-    # ------------------------------------------------------------------
-    def _build_wallpaper(self):
-        self.heading("壁紙" if IS_JA else "Wallpaper")
+        self.heading("デスクトップ" if IS_JA else "Desktop")
         grp = self.group()
 
-        current = read_rotation()
-        active_key = "5min"
-        for key, _label, sec in ROTATION_OPTIONS:
-            if sec == current:
-                active_key = key
-                break
-
-        options = [(key, (label if not IS_JA and key == "off" else label))
-                   for key, label, _sec in ROTATION_OPTIONS]
-        if not IS_JA:
-            options = [("off", "Off"), ("5min", "5 min"),
-                       ("30min", "30 min"), ("60min", "1 hour")]
-
-        def on_select(key):
-            sec = 300
-            for k, _label, sec_val in ROTATION_OPTIONS:
-                if k == key:
-                    sec = sec_val
-                    break
-            if key == "off":
-                sec = 0
-            return write_rotation(sec)
-
-        self._segmented(
+        self.action_row(
             grp,
-            "壁紙を自動で切り替え" if IS_JA else "Rotate wallpaper",
-            "一定時間ごとに壁紙を切り替える" if IS_JA
-            else "Change wallpaper periodically",
-            options, active_key, on_select,
+            "壁紙と背景を設定" if IS_JA else "Set wallpaper and background",
+            "XFCE の背景設定を開きます" if IS_JA
+            else "Open XFCE background settings",
+            lambda: run_async(["xfdesktop-settings"]),
         )
-
-        wallpaper = read_theme_cfg().get("WALLPAPER", "")
-        if wallpaper:
-            self.info_row(grp, "使用中の壁紙" if IS_JA else "Current wallpaper",
-                          os.path.basename(wallpaper))
+        self.action_row(
+            grp,
+            "パネル・ドックのレイアウトを初期状態に戻す" if IS_JA
+            else "Reset panel and dock layout",
+            "NgeOS 標準の Windows 風レイアウトに戻します" if IS_JA
+            else "Restore the NgeOS Windows-style layout",
+            lambda: run_async(["/usr/local/bin/ngeos-reset-layout"]),
+        )
+        self.action_row(
+            grp,
+            "XFCE 設定を開く" if IS_JA else "Open XFCE settings",
+            "テーマ・フォント・ウィンドウの詳細設定" if IS_JA
+            else "Theme, fonts and window settings",
+            lambda: run_async(["xfce4-settings-manager"]),
+        )
 PYEOF
 
 # common.py にデスクトップページを登録

@@ -755,7 +755,7 @@ class ExtrasPage(BasePage):
         if session:
             run_async(["loginctl", "terminate-session", session])
         else:
-            run_async(["cosmic-session", "logout"])
+            run_async(["xfce4-session", "logout"])
 
     def _confirm_and_run(self, heading, body, action_label, cmd):
         try:

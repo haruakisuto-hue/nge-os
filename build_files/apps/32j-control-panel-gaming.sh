@@ -248,7 +248,7 @@ class GamingPage(BasePage):
             env = os.environ.copy()
             env["WINEPREFIX"] = prefix_path
             subprocess.Popen(
-                ["cosmic-term", "-e", "bash", "-c",
+                ["xfce4-terminal", "-e", "bash", "-c",
                  f"WINEPREFIX='{prefix_path}' wine cmd"],
                 env=env,
             )
@@ -595,7 +595,7 @@ class GamingPage(BasePage):
             "Windows コマンドプロンプト" if IS_JA
             else "Windows command prompt",
             lambda: subprocess.Popen(
-                ["cosmic-term", "-e", "bash", "-c", "wine cmd"]),
+                ["xfce4-terminal", "-e", "bash", "-c", "wine cmd"]),
         )
 
         # 日本語フォントセットアップ
@@ -664,7 +664,7 @@ class GamingPage(BasePage):
                     "clicked",
                     lambda b, name=c["name"]:
                     subprocess.Popen(
-                        ["cosmic-term", "-e", "distrobox", "enter", name]),
+                        ["xfce4-terminal", "-e", "distrobox", "enter", name]),
                 )
                 row.add_suffix(enter_btn)
 

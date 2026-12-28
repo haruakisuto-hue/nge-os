@@ -19,7 +19,7 @@ from ngeos_ui import IS_JA
 CAP_DIR = os.path.expanduser("~/Pictures/NgeOS-Captures")
 
 def run_in_term(cmd_str):
-    subprocess.Popen(["cosmic-term", "-e", "bash", "-c",
+    subprocess.Popen(["xfce4-terminal", "-e", "bash", "-c",
                       f"{cmd_str}; echo ''; read -p 'Enterキーで閉じます...'"])
 
 class CaptureWindow(Adw.ApplicationWindow):

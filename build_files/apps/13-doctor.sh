@@ -3,7 +3,7 @@ set -euo pipefail
 
 cat > /usr/local/bin/ngeos-doctor << 'EOF'
 #!/bin/bash
-cosmic-term -e bash -c '
+xfce4-terminal -e bash -c '
 echo "===================================================="
 echo "  NgeOS システム診断レポート"
 echo "===================================================="

@@ -2,206 +2,257 @@
 set -euo pipefail
 
 # ============================================================================
-# NgeOS Desktop Experience — COSMIC の既定値を NgeOS らしく整える
-#  * 既定の壁紙・アクセントカラー・パネル／ドック設定を /etc/skel に配置
-#  * KDE Plasma は使わない（COSMIC + GTK アプリ中心）
-#  * コントロールパネルのアイコンを NgeOS ロゴに変更
+# NgeOS Desktop Experience — XFCE の既定値を NgeOS らしく整える
+#  * 下部パネル + docklike による Windows 風タスクバー
+#  * パネルレイアウトを固定し、初期状態に戻せるようにする
+#  * NgeOS Aurora (GTK3/GTK4) テーマを XFCE に適用
 # ============================================================================
 
 WALLPAPER="/usr/share/backgrounds/ngeos/default.png"
-ACCENT_RON='Some(Color {
-    red: 0.1843,
-    green: 0.4196,
-    blue: 1.0000,
-    alpha: 1.0,
-})'
+DEFAULTS_DIR="/etc/xdg/ngeos-xfce"
+mkdir -p "$DEFAULTS_DIR"
 
-# パネル・ドックの標準レイアウト（位置のみ変更可能、構成は固定）
-write_panel_layout() {
-    local cfg="$1"
-    mkdir -p "$cfg/com.system76.CosmicPanel/v1" \
-             "$cfg/com.system76.CosmicPanel.Panel/v1" \
-             "$cfg/com.system76.CosmicPanel.Dock/v1" \
-             "$cfg/com.system76.CosmicAppList/v1"
-
-    # 読み込むパネルの一覧（トップパネル + ドック）
-    printf '["Panel", "Dock"]\n' > "$cfg/com.system76.CosmicPanel/v1/entries"
-
-    # トップパネル: 左にワークスペース/アプリ、中央に時計、右にステータス
-    printf 'Top\n'   > "$cfg/com.system76.CosmicPanel.Panel/v1/anchor"
-    printf 'S\n'     > "$cfg/com.system76.CosmicPanel.Panel/v1/size"
-    printf 'Never\n' > "$cfg/com.system76.CosmicPanel.Panel/v1/autohide"
-    printf '0.92\n'  > "$cfg/com.system76.CosmicPanel.Panel/v1/opacity"
-    printf 'true\n'  > "$cfg/com.system76.CosmicPanel.Panel/v1/expand_to_edges"
-    printf 'Some(["com.system76.CosmicAppletTime"])\n' \
-        > "$cfg/com.system76.CosmicPanel.Panel/v1/plugins_center"
-    printf '%s\n' 'Some((["com.system76.CosmicPanelWorkspacesButton", "com.system76.CosmicPanelAppButton"], ["com.system76.CosmicAppletInputSources", "com.system76.CosmicAppletA11y", "com.system76.CosmicAppletStatusArea", "com.system76.CosmicAppletTiling", "com.system76.CosmicAppletAudio", "com.system76.CosmicAppletBluetooth", "com.system76.CosmicAppletNetwork", "com.system76.CosmicAppletBattery", "com.system76.CosmicAppletNotifications", "com.system76.CosmicAppletPower"]))' \
-        > "$cfg/com.system76.CosmicPanel.Panel/v1/plugins_wings"
-
-    # ドック: アプリ一覧だけを置く（アプレット追加なし、ピン留めは可）
-    printf 'Bottom\n' > "$cfg/com.system76.CosmicPanel.Dock/v1/anchor"
-    printf 'M\n'      > "$cfg/com.system76.CosmicPanel.Dock/v1/size"
-    printf 'Never\n'  > "$cfg/com.system76.CosmicPanel.Dock/v1/autohide"
-    printf '0.92\n'   > "$cfg/com.system76.CosmicPanel.Dock/v1/opacity"
-    printf 'false\n'  > "$cfg/com.system76.CosmicPanel.Dock/v1/expand_to_edges"
-    printf 'Some(["com.system76.CosmicAppList"])\n' \
-        > "$cfg/com.system76.CosmicPanel.Dock/v1/plugins_center"
-    printf 'None\n'   > "$cfg/com.system76.CosmicPanel.Dock/v1/plugins_wings"
-
-    # 既定のピン留めアプリ（NgeOS 標準）
-    printf '%s\n' '["org.ngeos.ControlPanel", "org.ngeos.Files", "com.system76.CosmicTerm", "com.system76.CosmicStore"]' \
-        > "$cfg/com.system76.CosmicAppList/v1/favorites"
-}
-
-write_cosmic_defaults() {
-    local home="$1"
-    local cfg="$home/.config/cosmic"
-
-    # アクセントカラー（Aurora ブルー #2f6bff）
-    mkdir -p "$cfg/com.system76.CosmicTheme.Dark.Builder/v1" \
-             "$cfg/com.system76.CosmicTheme.Light.Builder/v1"
-    printf '%s\n' "$ACCENT_RON" > "$cfg/com.system76.CosmicTheme.Dark.Builder/v1/accent"
-    printf '%s\n' "$ACCENT_RON" > "$cfg/com.system76.CosmicTheme.Light.Builder/v1/accent"
-
-    # 壁紙（Aurora）
-    if [ -f "$WALLPAPER" ]; then
-        mkdir -p "$cfg/com.system76.CosmicBackground/v1"
-        cat > "$cfg/com.system76.CosmicBackground/v1/all" << EOF
-(
-    output: "all",
-    source: Path("$WALLPAPER"),
-    filter_by_theme: true,
-    rotation_frequency: 300,
-    filter_method: Lanczos,
-    scaling_mode: Zoom,
-    sampling_method: Alphanumeric,
-)
+cat > "$DEFAULTS_DIR/xfce4-panel.xml" << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-panel" version="1.0">
+  <property name="configver" type="int" value="2"/>
+  <property name="panels" type="array">
+    <value type="int" value="1"/>
+    <property name="dark-mode" type="bool" value="true"/>
+    <property name="panel-1" type="empty">
+      <property name="position" type="string" value="p=6;x=0;y=0"/>
+      <property name="length" type="double" value="100"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="icon-size" type="uint" value="24"/>
+      <property name="size" type="uint" value="44"/>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="1"/>
+        <value type="int" value="2"/>
+        <value type="int" value="3"/>
+        <value type="int" value="4"/>
+        <value type="int" value="5"/>
+        <value type="int" value="6"/>
+        <value type="int" value="7"/>
+      </property>
+    </property>
+  </property>
+  <property name="plugins" type="empty">
+    <property name="plugin-1" type="string" value="whiskermenu"/>
+    <property name="plugin-2" type="string" value="docklike"/>
+    <property name="plugin-3" type="string" value="separator">
+      <property name="expand" type="bool" value="true"/>
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-4" type="string" value="pulseaudio"/>
+    <property name="plugin-5" type="string" value="statusnotifier"/>
+    <property name="plugin-6" type="string" value="clock"/>
+    <property name="plugin-7" type="string" value="actions"/>
+  </property>
+</channel>
 EOF
-    fi
 
-    # パネル・ドックの標準レイアウト
-    write_panel_layout "$cfg"
+cat > "$DEFAULTS_DIR/xsettings.xml" << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xsettings" version="1.0">
+  <property name="Net" type="empty">
+    <property name="ThemeName" type="string" value="NgeOS-Fluent"/>
+    <property name="IconThemeName" type="string" value="Adwaita"/>
+    <property name="DoubleClickTime" type="int" value="400"/>
+    <property name="EnableEventSounds" type="bool" value="false"/>
+    <property name="EnableInputFeedbackSounds" type="bool" value="false"/>
+  </property>
+  <property name="Xft" type="empty">
+    <property name="DPI" type="int" value="-1"/>
+    <property name="Antialias" type="int" value="1"/>
+    <property name="Hinting" type="int" value="1"/>
+    <property name="HintStyle" type="string" value="hintslight"/>
+    <property name="RGBA" type="int" value="1"/>
+  </property>
+  <property name="Gtk" type="empty">
+    <property name="FontName" type="string" value="Noto Sans CJK JP 10"/>
+    <property name="MonospaceFontName" type="string" value="Noto Sans Mono CJK JP 10"/>
+    <property name="MenuImages" type="bool" value="true"/>
+    <property name="ButtonImages" type="bool" value="true"/>
+    <property name="ShowMenuAccels" type="bool" value="true"/>
+  </property>
+</channel>
+EOF
 
-    # ウィンドウの自動タイルはオフから始める（必要な人は設定で有効化）
-    mkdir -p "$cfg/com.system76.CosmicComp/v1"
-    printf 'false\n' > "$cfg/com.system76.CosmicComp/v1/autotile"
+cat > "$DEFAULTS_DIR/xfwm4.xml" << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfwm4" version="1.0">
+  <property name="general" type="empty">
+    <property name="theme" type="string" value="Arc"/>
+    <property name="title_font" type="string" value="Noto Sans CJK JP Bold 10"/>
+    <property name="button_layout" type="string" value="O|HMC"/>
+    <property name="use_theme_cursor" type="bool" value="true"/>
+    <property name="activate_action" type="string" value="bring"/>
+    <property name="click_to_focus" type="bool" value="true"/>
+    <property name="focus_delay" type="int" value="0"/>
+    <property name="snap_to_border" type="bool" value="true"/>
+    <property name="snap_to_window" type="bool" value="true"/>
+    <property name="tile_on_move" type="bool" value="true"/>
+    <property name="box_move" type="bool" value="false"/>
+    <property name="box_resize" type="bool" value="false"/>
+    <property name="double_click_action" type="string" value="maximize"/>
+    <property name="double_click_titlebar" type="string" value="toggle_maximize"/>
+    <property name="use_compositing" type="bool" value="true"/>
+    <property name="frame_opacity" type="double" value="1.0"/>
+    <property name="move_opacity" type="double" value="0.95"/>
+    <property name="resize_opacity" type="double" value="0.90"/>
+  </property>
+</channel>
+EOF
+
+write_xfce_defaults() {
+    local home="$1"
+    local cfg="$home/.config/xfce4/xfconf/xfce-perchannel-xml"
+    mkdir -p "$cfg"
+    cp "$DEFAULTS_DIR/xfce4-panel.xml" "$cfg/xfce4-panel.xml"
+    cp "$DEFAULTS_DIR/xsettings.xml" "$cfg/xsettings.xml"
+    cp "$DEFAULTS_DIR/xfwm4.xml" "$cfg/xfwm4.xml"
+    mkdir -p "$home/.config/gtk-3.0" "$home/.config/gtk-4.0"
+    cat > "$home/.config/gtk-3.0/gtk.css" << 'EOF'
+@import url("/usr/share/themes/NgeOS-Fluent/gtk-3.0/gtk.css");
+EOF
+    cat > "$home/.config/gtk-4.0/gtk.css" << 'EOF'
+@import url("/usr/share/themes/NgeOS-Fluent/gtk-4.0/gtk.css");
+EOF
 }
 
 mkdir -p /etc/skel/.config
-write_cosmic_defaults /etc/skel
-
-# システム既定にも NgeOS レイアウトを明示する（ユーザー設定が無い項目に使われる）
-write_panel_layout /usr/share/cosmic
+write_xfce_defaults /etc/skel
 
 # 初回起動用の setup ユーザーにも同じ既定を適用
 if id setup >/dev/null 2>&1; then
     SETUP_HOME=$(getent passwd setup | cut -d: -f6)
     if [ -n "$SETUP_HOME" ] && [ -d "$SETUP_HOME" ]; then
-        write_cosmic_defaults "$SETUP_HOME"
-        chown -R setup:setup "$SETUP_HOME/.config/cosmic" 2>/dev/null || true
+        write_xfce_defaults "$SETUP_HOME"
+        chown -R setup:setup "$SETUP_HOME/.config" 2>/dev/null || true
     fi
 fi
 
 # ============================================================================
-# パネル・ドックのレイアウト固定ガード
-#  * 位置 (anchor) とアプリのピン留め (favorites) は自由に変更できる
-#  * パネル/ドックのアプレット構成は NgeOS 標準に固定し、追加できないようにする
+# パネルレイアウト固定ガード
+#  * XFCE 設定からパネル構成を変更しても NgeOS 標準に戻す
 # ============================================================================
-cat > /usr/local/bin/ngeos-dock-layout-guard << 'PYEOF'
+cat > /usr/local/bin/ngeos-xfce-layout-guard << 'PYEOF'
 #!/usr/bin/python3
 import os
+import shutil
 import gi
 
 gi.require_version('GLib', '2.0')
 gi.require_version('Gio', '2.0')
 from gi.repository import GLib, Gio
 
-ROOT = os.path.expanduser("~/.config/cosmic")
-PANEL_WINGS = (
-    'Some((["com.system76.CosmicPanelWorkspacesButton", '
-    '"com.system76.CosmicPanelAppButton"], ['
-    '"com.system76.CosmicAppletInputSources", "com.system76.CosmicAppletA11y", '
-    '"com.system76.CosmicAppletStatusArea", "com.system76.CosmicAppletTiling", '
-    '"com.system76.CosmicAppletAudio", "com.system76.CosmicAppletBluetooth", '
-    '"com.system76.CosmicAppletNetwork", "com.system76.CosmicAppletBattery", '
-    '"com.system76.CosmicAppletNotifications", "com.system76.CosmicAppletPower"]))\n'
-)
-FILES = {
-    os.path.join(ROOT, "com.system76.CosmicPanel.Dock", "v1", "plugins_center"):
-        'Some(["com.system76.CosmicAppList"])\n',
-    os.path.join(ROOT, "com.system76.CosmicPanel.Dock", "v1", "plugins_wings"):
-        'None\n',
-    os.path.join(ROOT, "com.system76.CosmicPanel.Panel", "v1", "plugins_center"):
-        'Some(["com.system76.CosmicAppletTime"])\n',
-    os.path.join(ROOT, "com.system76.CosmicPanel.Panel", "v1", "plugins_wings"):
-        PANEL_WINGS,
-}
+DEFAULT = "/etc/xdg/ngeos-xfce/xfce4-panel.xml"
+ROOT = os.path.expanduser("~/.config/xfce4/xfconf/xfce-perchannel-xml")
+TARGET = os.path.join(ROOT, "xfce4-panel.xml")
 
 
-def ensure(path, expected):
+def restore():
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        os.makedirs(ROOT, exist_ok=True)
+        with open(DEFAULT, "rb") as f:
+            expected = f.read()
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(TARGET, "rb") as f:
                 if f.read() == expected:
                     return
         except OSError:
             pass
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(expected)
+        shutil.copyfile(DEFAULT, TARGET)
     except Exception:
         pass
 
 
-for path, value in FILES.items():
-    ensure(path, value)
+restore()
+mons = []
+try:
+    os.makedirs(ROOT, exist_ok=True)
+    monitor = Gio.File.new_for_path(ROOT).monitor_directory(
+        Gio.FileMonitorFlags.NONE, None)
 
-monitors = []
+    def on_changed(_mon, file, _other, _event):
+        if file is None or file.get_basename() == "xfce4-panel.xml":
+            GLib.idle_add(lambda: (restore(), False)[1])
 
-
-def watch_dir(dirpath):
-    try:
-        os.makedirs(dirpath, exist_ok=True)
-        monitor = Gio.File.new_for_path(dirpath).monitor_directory(
-            Gio.FileMonitorFlags.NONE, None)
-
-        def on_changed(_mon, file, _other, _event, base=dirpath):
-            if file is None:
-                return
-            path = os.path.join(base, file.get_basename())
-            if path in FILES:
-                GLib.idle_add(lambda p=path: (ensure(p, FILES[p]), False)[1])
-
-        monitor.connect("changed", on_changed)
-        monitors.append(monitor)
-    except Exception:
-        pass
-
-
-for directory in sorted({os.path.dirname(p) for p in FILES}):
-    watch_dir(directory)
+    monitor.connect("changed", on_changed)
+    mons.append(monitor)
+except Exception:
+    pass
 
 GLib.MainLoop().run()
 PYEOF
-chmod +x /usr/local/bin/ngeos-dock-layout-guard
+chmod +x /usr/local/bin/ngeos-xfce-layout-guard
 
-cat > /etc/xdg/autostart/ngeos-dock-layout.desktop << 'EOF'
+cat > /etc/xdg/autostart/ngeos-xfce-layout.desktop << 'EOF'
 [Desktop Entry]
 Type=Application
-Name=NgeOS Panel Layout Guard
-Comment=Keep the NgeOS panel and dock layout fixed
-Exec=/usr/local/bin/ngeos-dock-layout-guard
+Name=NgeOS XFCE Layout Guard
+Comment=Keep the NgeOS panel layout fixed
+Exec=/usr/local/bin/ngeos-xfce-layout-guard
 Terminal=false
 NoDisplay=true
-X-GNOME-Autostart-enabled=true
+OnlyShowIn=XFCE;
 EOF
 
-# COSMIC 設定のパネル/ドック編集ページは NgeOS 側に統合したため隠す
-for desktop_id in \
-    com.system76.CosmicSettings \
-    com.system76.CosmicSettings.Dock \
-    com.system76.CosmicSettings.Panel \
-    com.system76.CosmicSettings.Desktop; do
+# ============================================================================
+# 壁紙を XFCE に適用
+# ============================================================================
+cat > /usr/local/bin/ngeos-xfce-apply-wallpaper << 'EOF'
+#!/bin/bash
+WALL="${1:-/usr/share/backgrounds/ngeos/default.png}"
+[ -f "$WALL" ] || exit 0
+for i in 1 2 3 4 5 6 7 8 9 10; do
+    PROPS=$(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/last-image$' || true)
+    [ -n "$PROPS" ] && break
+    sleep 0.5
+done
+if [ -z "$PROPS" ]; then
+    xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/workspace0/last-image -s "$WALL" 2>/dev/null || true
+else
+    while IFS= read -r prop; do
+        xfconf-query -c xfce4-desktop -p "$prop" -s "$WALL" 2>/dev/null || true
+    done <<< "$PROPS"
+fi
+for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/image-style$' || true); do
+    xfconf-query -c xfce4-desktop -p "$prop" -s 5 2>/dev/null || true
+done
+EOF
+chmod +x /usr/local/bin/ngeos-xfce-apply-wallpaper
+
+cat > /etc/xdg/autostart/ngeos-xfce-wallpaper.desktop << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=NgeOS XFCE Wallpaper
+Exec=/usr/local/bin/ngeos-xfce-apply-wallpaper
+Terminal=false
+NoDisplay=true
+OnlyShowIn=XFCE;
+EOF
+
+# ============================================================================
+# レイアウト初期化スクリプト
+# ============================================================================
+cat > /usr/local/bin/ngeos-reset-layout << 'RESETEOF'
+#!/bin/bash
+set -euo pipefail
+cfg="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
+mkdir -p "$cfg"
+cp /etc/xdg/ngeos-xfce/xfce4-panel.xml "$cfg/xfce4-panel.xml"
+cp /etc/xdg/ngeos-xfce/xfwm4.xml "$cfg/xfwm4.xml"
+cp /etc/xdg/ngeos-xfce/xsettings.xml "$cfg/xsettings.xml"
+if command -v xfce4-panel >/dev/null 2>&1; then
+    xfce4-panel -r >/dev/null 2>&1 || true
+fi
+echo "OK"
+RESETEOF
+chmod +x /usr/local/bin/ngeos-reset-layout
+
+# XFCE パネル設定の直接編集ページは NgeOS 側で固定するため隠す
+for desktop_id in xfce4-panel-settings xfce4-session-settings xfwm4-settings; do
     desktop_file="/usr/share/applications/${desktop_id}.desktop"
     [ -f "$desktop_file" ] || continue
     if grep -q '^NoDisplay=' "$desktop_file"; then
@@ -209,33 +260,7 @@ for desktop_id in \
     else
         printf 'NoDisplay=true\n' >> "$desktop_file"
     fi
-    if grep -q '^Hidden=' "$desktop_file"; then
-        sed -i 's|^Hidden=.*|Hidden=true|' "$desktop_file"
-    else
-        printf 'Hidden=true\n' >> "$desktop_file"
-    fi
 done
 
-# ブランドアイコン（pixmaps のロゴを優先利用）
-if [ -f /usr/share/pixmaps/ngeos-logo.png ]; then
-    if [ -f /usr/share/applications/org.ngeos.ControlPanel.desktop ]; then
-        sed -i 's|^Icon=.*|Icon=/usr/share/pixmaps/ngeos-logo.png|' \
-            /usr/share/applications/org.ngeos.ControlPanel.desktop
-    fi
-    if [ -f /usr/share/applications/org.ngeos.Setup.desktop ]; then
-        sed -i 's|^Icon=.*|Icon=/usr/share/pixmaps/ngeos-logo.png|' \
-            /usr/share/applications/org.ngeos.Setup.desktop
-    fi
-fi
-
-# 画像ビューア・エディタなどの既定アプリ（GTK ネイティブ）
-cat > /etc/xdg/ngeos-defaults.conf << 'EOF'
-# NgeOS 既定アプリのメモ（mimeapps は各アプリのインストール時に解決）
-[Default Applications]
-text/plain=org.gnome.TextEditor.desktop
-image/png=org.gnome.Loupe.desktop
-application/pdf=org.gnome.Papers.desktop
-EOF
-
-echo "[OK] NgeOS COSMIC defaults installed"
+echo "[OK] NgeOS XFCE defaults installed"
 echo "=== 52-ngeos-desktop.sh done ==="
