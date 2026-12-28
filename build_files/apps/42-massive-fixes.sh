@@ -399,14 +399,14 @@ if grep -q '^\[Daemon\]' /etc/rpm-ostreed.conf 2>/dev/null; then
 else
     printf '\n[Daemon]\nAutomaticUpdatePolicy=stage\n' >> /etc/rpm-ostreed.conf
 fi
-rpm-ostree reload
-systemctl enable --now rpm-ostreed-automatic.timer
+rpm-ostree reload 2>/dev/null || true
+systemctl enable --now rpm-ostreed-automatic.timer 2>/dev/null || true
 """
         else:
             script = r"""
 sed -i 's/^AutomaticUpdatePolicy=.*/AutomaticUpdatePolicy=none/' /etc/rpm-ostreed.conf 2>/dev/null || true
-rpm-ostree reload
-systemctl disable --now rpm-ostreed-automatic.timer
+rpm-ostree reload 2>/dev/null || true
+systemctl disable --now rpm-ostreed-automatic.timer 2>/dev/null || true
 """
         pkexec_run(["bash", "-c", script])
         self.toast("自動更新を変更しました" if IS_JA

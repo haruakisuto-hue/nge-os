@@ -59,7 +59,7 @@ else
 fi
 EOF
 chmod +x /usr/local/bin/ngeos-select-greetd-config
-systemctl enable ngeos-greetd-config.service
+systemctl enable ngeos-greetd-config.service 2>/dev/null || true
 
 rm -f /etc/xdg/autostart/cosmic-initial-setup.desktop 2>/dev/null || true
 
@@ -67,7 +67,7 @@ systemctl enable greetd.service 2>/dev/null || \
     systemctl enable cosmic-greeter.service 2>/dev/null || true
 systemctl enable bluetooth.service 2>/dev/null || true
 systemctl enable bootc-fetch-apply-updates.timer 2>/dev/null || true
-systemctl set-default graphical.target
+systemctl set-default graphical.target 2>/dev/null || true
 
 mkdir -p /home/setup/.config/autostart
 cat > /home/setup/.config/autostart/ngeos-setup-wizard.desktop << 'EOF'
