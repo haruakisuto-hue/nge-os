@@ -314,7 +314,7 @@ class PrivacyPage(BasePage):
             "Desktop": os.environ.get("XDG_CURRENT_DESKTOP", "COSMIC"),
             "Session": os.environ.get("XDG_SESSION_TYPE", "wayland"),
             "Locale": run("grep ^LANG= /etc/locale.conf 2>/dev/null | cut -d= -f2", "unknown"),
-            "Deployment": run("rpm-ostree status 2>/dev/null | head -n 2 || bootc status 2>/dev/null | head -n 2", "unknown"),
+            "Deployment": run("rpm-ostree status 2>/dev/null | head -n 2", "unknown"),
             "Flatpak": f"{len(list_flatpaks())} apps",
             "Podman": run("podman --version 2>/dev/null", "unknown"),
             "Distrobox": run("distrobox --version 2>/dev/null", "unknown"),

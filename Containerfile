@@ -6,6 +6,11 @@ COPY system_files /system_files
 # Base Image（Fedora 44 公式 bootc イメージを使用）
 FROM quay.io/fedora/fedora-bootc:44
 
+ARG NGEOS_VERSION=0.2.3
+ARG NGEOS_FEDORA_DERIVED=0
+ENV NGEOS_VERSION=${NGEOS_VERSION}
+ENV NGEOS_FEDORA_DERIVED=${NGEOS_FEDORA_DERIVED}
+
 ### MODIFICATIONS
 # system_files の配置と build.sh の実行
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \

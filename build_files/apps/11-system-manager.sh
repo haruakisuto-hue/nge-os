@@ -36,7 +36,7 @@ class SystemManagerWindow(Adw.ApplicationWindow):
 
         def get_auto_state():
             try:
-                r = subprocess.run(["systemctl", "is-enabled", "bootc-fetch-apply-updates.timer"],
+                r = subprocess.run(["systemctl", "is-enabled", "rpm-ostreed-automatic.timer"],
                                    capture_output=True, text=True, timeout=3)
                 return r.stdout.strip() == "enabled"
             except Exception:
@@ -44,8 +44,8 @@ class SystemManagerWindow(Adw.ApplicationWindow):
 
         auto_row = Adw.ActionRow()
         auto_row.set_title("バックグラウンドで OS 更新を自動取得" if IS_JA else "Auto-stage OS updates in background")
-        auto_row.set_subtitle("bootc-fetch-apply-updates.timer が新しい OS イメージを自動取得" if IS_JA
-                              else "bootc-fetch-apply-updates.timer fetches OS updates automatically")
+        auto_row.set_subtitle("rpm-ostreed-automatic.timer が新しい OS イメージを自動取得" if IS_JA
+                              else "rpm-ostreed-automatic.timer fetches OS updates automatically")
         auto_row.add_prefix(Gtk.Image.new_from_icon_name("software-update-available-symbolic"))
         sw_auto = Gtk.Switch()
         sw_auto.set_active(get_auto_state())
@@ -56,9 +56,9 @@ class SystemManagerWindow(Adw.ApplicationWindow):
         def on_auto_toggle(switch, _pspec):
             enabled = switch.get_active()
             if enabled:
-                cmd = "pkexec systemctl enable --now bootc-fetch-apply-updates.timer"
+                cmd = "pkexec systemctl enable --now rpm-ostreed-automatic.timer"
             else:
-                cmd = "pkexec systemctl disable --now bootc-fetch-apply-updates.timer"
+                cmd = "pkexec systemctl disable --now rpm-ostreed-automatic.timer"
             run_in_term(cmd)
 
         sw_auto.connect("notify::active", on_auto_toggle)
@@ -71,17 +71,17 @@ class SystemManagerWindow(Adw.ApplicationWindow):
 
         items = [
             ("デプロイ状態を表示" if IS_JA else "Show Deployment Status",
-             "bootc status で確認" if IS_JA else "Inspect via bootc status",
+             "rpm-ostree status で確認" if IS_JA else "Inspect via rpm-ostree status",
              "dialog-information-symbolic",
-             "if command -v bootc >/dev/null 2>&1; then bootc status; elif command -v rpm-ostree >/dev/null 2>&1; then rpm-ostree status; else echo '未検出'; fi"),
-            ("システムアップデート（sudo bootc upgrade）" if IS_JA else "System Update (sudo bootc upgrade)",
+             "if command -v rpm-ostree >/dev/null 2>&1; then rpm-ostree status; else echo '未検出'; fi"),
+            ("システムアップデート（sudo rpm-ostree upgrade）" if IS_JA else "System Update (sudo rpm-ostree upgrade)",
              "新しいOSイメージを取得（次回再起動で反映）" if IS_JA else "Fetch latest OS image",
              "software-update-available-symbolic",
-             "if command -v bootc >/dev/null 2>&1; then pkexec bootc upgrade; elif command -v rpm-ostree >/dev/null 2>&1; then pkexec rpm-ostree upgrade; else echo 'bootc / rpm-ostree が見つかりません'; fi"),
+             "if command -v rpm-ostree >/dev/null 2>&1; then pkexec rpm-ostree upgrade; else echo 'rpm-ostree が見つかりません'; fi"),
             ("ロールバック" if IS_JA else "Rollback",
              "前のデプロイに戻す" if IS_JA else "Revert to previous deployment",
              "edit-undo-symbolic",
-             "if command -v bootc >/dev/null 2>&1; then bootc status; echo ''; echo '--- ロールバック ---'; echo 'sudo bootc rollback を実行後、再起動。'; else rpm-ostree status; echo ''; echo '--- ロールバック ---'; echo 'sudo rpm-ostree rollback を実行後、再起動。'; fi"),
+             "if command -v rpm-ostree >/dev/null 2>&1; then rpm-ostree status; echo ''; echo '--- ロールバック ---'; echo 'sudo rpm-ostree rollback を実行後、再起動。'; else echo '未検出'; fi"),
             ("Flatpak アプリを一括更新" if IS_JA else "Update All Flatpak Apps",
              "Flathub 等からインストールしたアプリを最新化" if IS_JA else "Update all installed Flatpak apps",
              "system-software-update-symbolic", "flatpak update -y"),

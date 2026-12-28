@@ -43,8 +43,6 @@ def get_system_locale():
 def get_deployment_info():
     if shutil.which("rpm-ostree"):
         return run("rpm-ostree status 2>/dev/null | head -n 5", "unknown")
-    if shutil.which("bootc"):
-        return run("bootc status 2>/dev/null | head -n 5", "unknown")
     return "unknown"
 
 def collect_info():
@@ -144,7 +142,7 @@ class MsinfoWindow(Adw.ApplicationWindow):
                 ("DNS", "DNS", info["dns"]),
             ]),
             ("デプロイ" if IS_JA else "Deployment", [
-                ("rpm-ostree / bootc", "rpm-ostree / bootc", info["deployment"]),
+                ("rpm-ostree", "rpm-ostree", info["deployment"]),
             ]),
         ]
 

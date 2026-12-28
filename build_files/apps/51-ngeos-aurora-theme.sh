@@ -79,6 +79,7 @@ cat > "$THEME4/ngeos.css" << 'CSSEOF'
 @define-color accent_bg_color       @ng_accent;
 @define-color accent_fg_color       @ng_accent_fg;
 @define-color accent_color          @ng_accent;
+@define-color accent_hover_color    @ng_accent_hover;
 @define-color destructive_bg_color  @ng_danger;
 @define-color destructive_fg_color  #ffffff;
 @define-color success_bg_color      @ng_success;
@@ -110,9 +111,8 @@ cat > "$THEME4/ngeos.css" << 'CSSEOF'
     @define-color ng_shadow         rgba(0, 0, 0, 0.55);
     @define-color ng_on_glass       rgba(255, 255, 255, 0.06);
 
-    @define-color ng_accent         #5b8cff;
-    @define-color ng_accent_hover   #7aa2ff;
-    @define-color ng_accent_fg      #ffffff;
+    /* アクセント色はライト/ダーク共通。ダーク側で上書きしない
+       （上書きするとユーザー設定のアクセントがダークモードで効かない）。 */
     @define-color ng_danger         #ff6369;
     @define-color ng_warning        #ffb224;
     @define-color ng_success        #3dd68c;
@@ -137,9 +137,6 @@ cat > "$THEME4/ngeos.css" << 'CSSEOF'
     @define-color popover_shade_color   @ng_stroke;
     @define-color dialog_bg_color       @ng_popover;
     @define-color dialog_fg_color       @ng_text;
-    @define-color accent_bg_color       @ng_accent;
-    @define-color accent_fg_color       @ng_accent_fg;
-    @define-color accent_color          @ng_accent;
     @define-color destructive_bg_color  @ng_danger;
     @define-color destructive_fg_color  #ffffff;
     @define-color success_bg_color      @ng_success;
@@ -336,7 +333,23 @@ headerbar windowcontrols button.close:hover {
                 0 18px 40px -22px @ng_shadow;
 }
 
+/* AdwPreferencesGroup: 見出しはカードの外、行は boxed-list のカード内に置く。
+   グループ全体をカードにすると見出しが枠に重なり、余白が崩れる。 */
 preferencesgroup {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    margin: 6px 0 18px 0;
+    padding: 0;
+    animation: ngeos-rise 380ms cubic-bezier(0.22, 1.0, 0.36, 1) both;
+}
+
+preferencesgroup > box:first-child {
+    margin: 0 0 8px 6px;
+}
+
+list.boxed-list {
     background-color: @ng_surface;
     background-image: linear-gradient(160deg,
         alpha(@ng_on_glass, 0.45),
@@ -345,18 +358,16 @@ preferencesgroup {
     border-radius: 20px;
     box-shadow: 0 1px 2px alpha(@ng_shadow, 0.35),
                 0 14px 34px -22px @ng_shadow;
-    margin: 4px 0 14px 0;
-    padding: 4px 0;
-    animation: ngeos-rise 380ms cubic-bezier(0.22, 1.0, 0.36, 1) both;
-    transition: border-color 220ms ease, box-shadow 240ms ease;
+    padding: 4px;
 }
 
-preferencesgroup > box > row,
 preferencesgroup row,
 list.boxed-list > row,
-list > row,
 listbox > row {
     border-radius: 14px;
+    padding: 10px 14px;
+    min-height: 46px;
+    margin: 2px 4px;
     transition: background-color 180ms ease,
                 box-shadow 200ms ease,
                 color 180ms ease;
@@ -364,7 +375,7 @@ listbox > row {
 
 preferencesgroup row:hover,
 list.boxed-list > row:hover,
-list > row:hover {
+listbox > row:hover {
     background-color: alpha(@ng_text, 0.04);
 }
 
@@ -386,6 +397,7 @@ row .title {
 preferencesgroup row .subtitle,
 row .subtitle {
     font-size: 12px;
+    margin-top: 2px;
     color: @ng_text_dim;
 }
 
@@ -998,12 +1010,135 @@ avatar {
 }
 
 /* ============================================================================
+ * Motion system v2 — ColorOS 風の軽いバネ + Apple 風の統一感
+ * ============================================================================ */
+@keyframes ngeos-page-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.992); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ngeos-row-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes ngeos-tap {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(0.965); }
+    100% { transform: scale(1); }
+}
+
+/* 画面・ページの切替は柔らかく浮かび上がる */
+stack > child,
+navigationview > page,
+.ngeos-page {
+    animation: ngeos-page-in 460ms cubic-bezier(0.22, 1.0, 0.36, 1) both;
+}
+
+/* 行・カードは少しだけ弾むように現れる */
+list > row,
+listbox > row,
+preferencesgroup row,
+.card {
+    animation: ngeos-row-in 340ms cubic-bezier(0.22, 1.0, 0.36, 1) both;
+}
+
+/* ライト/ダーク・アクセント切替を滑らかにつなぐ */
+window.background,
+headerbar,
+.card,
+list.boxed-list,
+list.boxed-list > row,
+entry,
+spinbutton,
+searchentry,
+button,
+switch,
+popover > contents,
+.toast,
+.navigation-sidebar row {
+    transition-property: background-color, color, border-color, box-shadow, transform;
+    transition-duration: 280ms, 220ms, 280ms, 320ms, 220ms;
+    transition-timing-function: cubic-bezier(0.22, 1.0, 0.36, 1);
+}
+
+/* Apple 風: 押し込みは小さく、離すと戻る */
+button:active {
+    animation: ngeos-tap 220ms cubic-bezier(0.22, 1.0, 0.36, 1);
+}
+
+button.suggested-action:hover {
+    transform: translateY(-1px) scale(1.015);
+}
+
+/* 選択行はアクセントの縦バーで統一 */
+list.boxed-list > row:selected,
+row.selected {
+    box-shadow: inset 3px 0 0 @ng_accent;
+}
+
+/* フォーカスリングを全コントロールで統一 */
+button:focus-visible,
+entry:focus-visible,
+spinbutton:focus-visible,
+searchentry:focus-visible,
+switch:focus-visible,
+checkbutton:focus-visible,
+radiobutton:focus-visible,
+scale:focus-visible,
+row:focus-visible {
+    outline: 2px solid alpha(@ng_accent, 0.70);
+    outline-offset: 2px;
+}
+
+/* スイッチの状態変化にバネ感を追加 */
+switch:checked {
+    animation: ngeos-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 文字組みの統一 */
+.ngeos-page-title {
+    letter-spacing: -0.2px;
+}
+
+.heading,
+.ngeos-section-title {
+    letter-spacing: 0.1px;
+}
+
+/* スクロールバーは控えめに、操作時だけ濃く */
+scrollbar slider {
+    opacity: 0.65;
+    transition: opacity 220ms ease,
+                background-color 220ms ease,
+                min-width 220ms ease;
+}
+
+scrollbar slider:hover {
+    opacity: 1;
+}
+
+/* トーストはアクセントの柔らかい光で統一 */
+toast {
+    border-radius: 999px;
+    box-shadow: 0 24px 60px -18px rgba(8, 18, 52, 0.45),
+                0 0 0 1px alpha(@ng_accent, 0.22),
+                0 0 0 6px alpha(@ng_accent, 0.06);
+}
+
+/* ============================================================================
  * Accessibility — 動きを抑える設定を尊重する
  * ============================================================================ */
 @media (prefers-reduced-motion: reduce) {
     window,
     .card,
     preferencesgroup,
+    preferencesgroup row,
+    list > row,
+    listbox > row,
+    stack > child,
+    navigationview > page,
+    .ngeos-page,
     popover > contents,
     menu > contents,
     toast,
@@ -1014,7 +1149,8 @@ avatar {
     checkbutton check:checked,
     radiobutton radio:checked,
     .navigation-sidebar row:selected,
-    progressbar progress {
+    progressbar progress,
+    scrollbar slider {
         animation: none;
         transition: none;
     }
@@ -1203,7 +1339,7 @@ cat > /usr/share/ngeos/css/ngeos-panel.css << 'EOF'
 EOF
 
 cat > /usr/share/ngeos/css/fluent.css << 'EOF'
-@import url("/usr/share/themes/NgeOS-Fluent/gtk-4.0/gtk.css");
+@import url("/usr/share/themes/NgeOS-Fluent/gtk-4.0/ngeos.css");
 @import url("/usr/share/themes/NgeOS-Fluent/gtk-4.0/ngeos-panel.css");
 EOF
 
@@ -1213,7 +1349,7 @@ EOF
 
 cat > /usr/share/ngeos/css/liquid-glass.css << 'EOF'
 /* 旧名称の互換ファイル — NgeOS Aurora を参照 */
-@import url("/usr/share/themes/NgeOS-Fluent/gtk-4.0/gtk.css");
+@import url("/usr/share/themes/NgeOS-Fluent/gtk-4.0/ngeos.css");
 EOF
 
 # ============================================================================
@@ -1523,6 +1659,7 @@ CSSEOF
 
 cat > "$THEME3/gtk.css" << 'EOF'
 /* NgeOS Aurora (GTK3 / light) */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
 @define-color ng_grad_start     #f9fbff;
 @define-color ng_grad_mid       #f3f1fc;
 @define-color ng_grad_end       #edf6fd;
@@ -1547,6 +1684,7 @@ EOF
 
 cat > "$THEME3/gtk-dark.css" << 'EOF'
 /* NgeOS Aurora (GTK3 / dark) */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
 @define-color ng_grad_start     #0b1021;
 @define-color ng_grad_mid       #10152c;
 @define-color ng_grad_end       #0b1a27;

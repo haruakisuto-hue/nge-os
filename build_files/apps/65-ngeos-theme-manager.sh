@@ -112,6 +112,9 @@ def apply_theme(mode, accent, gtk_theme=None):
         f"@define-color accent_hover_color {hover};\n"
         f"@define-color ng_accent {accent};\n"
         f"@define-color ng_accent_hover {hover};\n"
+        f"@define-color ng_accent_fg #ffffff;\n"
+        f"@define-color theme_selected_bg_color {accent};\n"
+        f"@define-color theme_selected_fg_color #ffffff;\n"
     )
     try:
         with open(os.path.join(CONFIG_DIR, "accent.css"), "w", encoding="utf-8") as f:
@@ -172,6 +175,19 @@ def apply_theme(mode, accent, gtk_theme=None):
         subprocess.Popen(["gsettings", "set", "org.gnome.desktop.interface",
                           "gtk-theme",
                           "NgeOS-Fluent" if enabled else "Adwaita"])
+        target = accent.lstrip("#").upper()
+        palette = {
+            "blue": "#3584E4", "teal": "#2190A4", "green": "#3A944A",
+            "yellow": "#C88800", "orange": "#ED5B00", "red": "#E62D42",
+            "pink": "#D56199", "purple": "#9141AC", "slate": "#6F8396",
+        }
+        def _dist(h):
+            h = h.lstrip("#")
+            return sum((int(h[i:i + 2], 16) - int(target[i:i + 2], 16)) ** 2
+                       for i in (0, 2, 4))
+        accent_name = min(palette, key=lambda k: _dist(palette[k]))
+        subprocess.Popen(["gsettings", "set", "org.gnome.desktop.interface",
+                          "accent-color", accent_name])
         if enabled:
             subprocess.Popen(["flatpak", "override", "--user",
                               "--env=GTK_THEME=NgeOS-Fluent"])
@@ -233,6 +249,7 @@ class ThemeManagerWindow(Adw.ApplicationWindow):
             mode = "auto"
         self.selected_mode = mode
         self.current_hex = normalize_hex(cfg.get("ACCENT")) or DEFAULT_ACCENT
+        self._accent_provider = None
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.set_content(root)
@@ -337,6 +354,33 @@ class ThemeManagerWindow(Adw.ApplicationWindow):
         self.status_lbl.set_margin_start(18)
         self.status_lbl.set_margin_top(6)
         page.add(self.status_lbl)
+        self._apply_live_accent()
+
+    def _apply_live_accent(self):
+        """アクセント CSS をこのウィンドウへ即時再読み込みする"""
+        display = Gdk.Display.get_default()
+        if display is None:
+            return
+        try:
+            if self._accent_provider is not None:
+                Gtk.StyleContext.remove_provider_for_display(
+                    display, self._accent_provider)
+                self._accent_provider = None
+        except Exception:
+            pass
+        css = os.path.join(CONFIG_DIR, "accent.css")
+        if not os.path.exists(css):
+            return
+        try:
+            provider = Gtk.CssProvider()
+            provider.load_from_path(css)
+            Gtk.StyleContext.add_provider_for_display(
+                display, provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 5)
+            self._accent_provider = provider
+            self.queue_draw()
+        except Exception:
+            pass
 
     def _on_mode_changed(self, row, _pspec):
         idx = row.get_selected()
@@ -347,6 +391,7 @@ class ThemeManagerWindow(Adw.ApplicationWindow):
     def _on_gtk_theme_toggled(self, sw, _pspec):
         enabled = sw.get_active()
         apply_theme(self.selected_mode, self.current_hex, gtk_theme=enabled)
+        self._apply_live_accent()
         if IS_JA:
             msg = ("NgeOS 独自の GTK テーマを適用しました" if enabled
                    else "NgeOS テーマをオフにしました（Adwaita を使用します）")
@@ -364,6 +409,7 @@ class ThemeManagerWindow(Adw.ApplicationWindow):
             return
         applied = apply_theme(self.selected_mode, clean)
         self.current_hex = applied
+        self._apply_live_accent()
         self.hex_entry.set_text(applied)
         self.status_lbl.set_text(
             f"適用しました: {self.selected_mode} / {applied}（一部のアプリは再起動後に反映されます）"

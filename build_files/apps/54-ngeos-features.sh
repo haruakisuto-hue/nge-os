@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ============================================================================
 # NgeOS Features — 設定メニューにない機能を追加
-#  * 新ページ「デスクトップ」: COSMIC パネル・ドック・壁紙の回転
+#  * 新ページ「デスクトップ」: COSMIC パネル・ドックの位置と壁紙の回転
 #  * ゲーミング: Wine / Winetricks のバージョン確認と更新
 #  * システム: ストレージの健康状態（SMART）とエラーログ表示
 # ============================================================================
@@ -12,7 +12,7 @@ set -euo pipefail
 # 1. デスクトップページ
 # ----------------------------------------------------------------------------
 cat << 'PYEOF' > /usr/lib/ngeos/panel/desktop.py
-"""デスクトップ — COSMIC パネル・ドック・壁紙のカスタマイズ"""
+"""デスクトップ — COSMIC パネル・ドックの位置と壁紙の回転"""
 import os
 import re
 import gi
@@ -167,11 +167,13 @@ class DesktopPage(BasePage):
                        else "Could not save setting")
 
     # ------------------------------------------------------------------
-    # パネル
+    # パネル（位置のみ変更可能。構成は NgeOS 標準に固定）
     # ------------------------------------------------------------------
     def _build_panel(self):
-        self.heading("トップパネル" if IS_JA else "Top panel")
-        grp = self.group()
+        self.heading("パネル（タスクバー）" if IS_JA else "Panel (taskbar)")
+        grp = self.group(
+            description=("位置だけを変更できます。レイアウトは固定です。" if IS_JA
+                         else "Only the position can be changed. The layout is fixed."))
 
         anchors = [("Top", "上" if IS_JA else "Top"),
                    ("Bottom", "下" if IS_JA else "Bottom"),
@@ -187,84 +189,28 @@ class DesktopPage(BasePage):
             lambda k: write_setting("panel", "anchor", k),
         )
 
-        sizes = [(k, k) for k in ("XS", "S", "M", "L", "XL")]
-        self._segmented(
-            grp,
-            "サイズ" if IS_JA else "Size",
-            "パネルの高さ" if IS_JA else "Panel height",
-            sizes, read_setting("panel", "size", "S"),
-            lambda k: write_setting("panel", "size", k),
-        )
-
-        hiding = read_setting("panel", "autohide", "Never")
-        self.switch_row(
-            grp,
-            "自動的に隠す" if IS_JA else "Auto-hide",
-            "ウィンドウと重なるときだけ隠す" if IS_JA
-            else "Hide only when a window overlaps",
-            hiding in ("OnOverlap", "Always"),
-            lambda sw, ps: self._set_autohide("panel", sw),
-        )
-
-        def glass_cb(sw, ps):
-            value = "0.82" if sw.get_active() else "1.0"
-            ok = write_setting("panel", "opacity", value)
-            ok = write_setting("dock", "opacity", value) and ok
-            self.toast("パネルをすりガラスにしました" if IS_JA and sw.get_active()
-                       else "パネルを不透明にしました" if IS_JA
-                       else "Panel appearance saved")
-
-        self.switch_row(
-            grp,
-            "すりガラス表示" if IS_JA else "Translucent panel",
-            "半透明のすりガラス調にする" if IS_JA
-            else "Use a soft translucent panel",
-            self._is_glass(),
-            glass_cb,
-        )
-
-    def _set_autohide(self, component, sw):
-        value = "OnOverlap" if sw.get_active() else "Never"
-        if write_setting(component, "autohide", value):
-            self.toast("自動非表示を変更しました" if IS_JA
-                       else "Auto-hide changed")
-        else:
-            self.toast("設定を保存できませんでした" if IS_JA
-                       else "Could not save setting")
-
-    def _is_glass(self):
-        for comp in ("panel", "dock"):
-            try:
-                if float(read_setting(comp, "opacity", "1.0")) < 0.99:
-                    return True
-            except ValueError:
-                continue
-        return False
-
     # ------------------------------------------------------------------
-    # ドック
+    # ドック（位置のみ変更可能。アプレット追加なし、ピン留めは可）
     # ------------------------------------------------------------------
     def _build_dock(self):
         self.heading("ドック" if IS_JA else "Dock")
-        grp = self.group()
+        grp = self.group(
+            description=("位置だけを変更できます。アプリのピン留めは可能です。"
+                         if IS_JA else
+                         "Only the position can be changed. Pinning apps is allowed."))
 
-        sizes = [(k, k) for k in ("S", "M", "L", "XL")]
+        anchors = [("Bottom", "下" if IS_JA else "Bottom"),
+                   ("Top", "上" if IS_JA else "Top"),
+                   ("Left", "左" if IS_JA else "Left"),
+                   ("Right", "右" if IS_JA else "Right")]
+        current_anchor = read_setting("dock", "anchor", "Bottom")
         self._segmented(
             grp,
-            "アイコンサイズ" if IS_JA else "Icon size",
-            "ドックの大きさ" if IS_JA else "Dock size",
-            sizes, read_setting("dock", "size", "M"),
-            lambda k: write_setting("dock", "size", k),
-        )
-
-        hiding = read_setting("dock", "autohide", "Never")
-        self.switch_row(
-            grp,
-            "自動的に隠す" if IS_JA else "Auto-hide",
-            "必要なときだけドックを表示" if IS_JA
-            else "Show the dock only when needed",
-            hiding in ("OnOverlap", "Always"),
-            lambda sw, ps: self._set_autohide("dock", sw),
+            "位置" if IS_JA else "Position",
+            "ドックを画面のどの端に置くか" if IS_JA
+            else "Which edge the dock sits on",
+            anchors, current_anchor,
+            lambda k: write_setting("dock", "anchor", k),
         )
 
     # ------------------------------------------------------------------

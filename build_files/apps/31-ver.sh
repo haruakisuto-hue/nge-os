@@ -111,9 +111,9 @@ class VerWindow(Adw.ApplicationWindow):
 
         update_hint = Gtk.Label()
         update_hint.set_markup(
-            "<span size='small'>更新方法：<tt>sudo bootc upgrade</tt> → 再起動</span>"
+            "<span size='small'>更新方法：<tt>sudo rpm-ostree upgrade</tt> → 再起動</span>"
             if IS_JA else
-            "<span size='small'>Update: <tt>sudo bootc upgrade</tt> → reboot</span>")
+            "<span size='small'>Update: <tt>sudo rpm-ostree upgrade</tt> → reboot</span>")
         update_hint.add_css_class("dim-label")
         update_hint.set_margin_top(8)
         outer.append(update_hint)

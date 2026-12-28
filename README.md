@@ -30,7 +30,8 @@ Ngeの略としては
 * **統合設定アプリ（NgeOS コントロールパネル）**：ホーム・システム・パフォーマンス・Bluetooth・ネットワーク・個人用設定・デスクトップ・通知・アプリ権限・サウンド・アプリ・アカウント・時刻と言語・ゲーミング・アクセシビリティ・プライバシー・Ngeセキュリティ・アップデート・便利ツール・自動化・ストレージの 21 ページを、検索付きサイドバーから操作できます。
 * **ホーム**：設定アプリを開くと最初に表示される概要ページ。バージョン・稼働時間・メモリ／ストレージ使用量・バッテリー、セキュリティとバックアップの状態をひと目で確認でき、よく使うページへすぐ移動できます。
 * **タスクマネージャー**：独自のタスクマネージャー。プロセスの検索・並び替え・終了／強制終了、CPU／メモリ使用率のライブグラフとコア別使用率、systemd サービスの開始／停止／再起動ができます。
-* **デスクトップ**：COSMIC のパネル位置・サイズ・自動非表示、すりガラス表示、ドック、壁紙の自動切り替えを設定できます。既定の壁紙・アクセントカラー・パネル設定は `/etc/skel` に同梱しています。
+* **ファイルマネージャー**：独自のファイルマネージャー「NgeOS Files」。フォルダ移動、名前検索、リスト／グリッド表示、並び替え、新しいフォルダ、名前変更、コピー／切り取り／貼り付け、ゴミ箱（元に戻す・空にする）、「…で開く」、プロパティに対応し、フォルダを開く既定アプリとして登録されます。
+* **デスクトップ**：COSMIC のパネルとドックの位置を変更できます。構成は NgeOS 標準レイアウトに固定し、ドックへのアプレット追加はできません（アプリのピン留めは可能）。壁紙の自動切り替えも設定できます。既定の壁紙・アクセントカラー・パネル設定は `/etc/skel` に同梱しています。
 * **インストーラー**：`disk_config/iso.toml` の Anaconda Web UI（言語選択・Asia/Tokyo・jp106）を NgeOS ロゴとダークテーマでブランド化しています。インストール後は `bootc switch` で NgeOS イメージを取得します。
 * **時刻同期**：起動直後に NTP（chrony）を有効化し、時刻を自動同期します。
 * **多言語**：主要言語のロケールと言語パックを導入し、設定アプリから言語を切り替えられます。
@@ -54,6 +55,7 @@ Ngeの略としては
 * **`ngeos-deb-installer`**：`.deb` パッケージ自動インストーラー
 * **`ngeos-wine-manager`**：Wine プレフィックス管理（初期化・`winecfg`・`winetricks`・`tar.zst` バックアップ）
 * **`ngeos-task-manager`**：タスクマネージャー（プロセス管理・CPU／メモリのライブグラフ・サービス管理）
+* **`ngeos-files`**：ファイルマネージャー（フォルダ移動・検索・コピー／移動・ゴミ箱・表示切替）
 * **`ngeos-theme-manager`**：テーマカラー設定（ダーク／ライト基調・プリセットカラー・カスタム HEX）
 * **`ngeos-disk-health`**：ディスク寿命・健康診断（`smartctl`・`nvme`・`lsblk` / `df -h`）
 * **`ngeos-equalizer`**：オーディオイコライザー（プリセット・帯域別 dB 調整・EasyEffects 連携）
@@ -97,7 +99,8 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **Unified Settings App (NgeOS Control Panel)**: 21 pages — Home, System, Performance, Bluetooth, Network, Personalization, Desktop, Notifications, App Permissions, Sound, Apps, Accounts, Time & Language, Gaming, Accessibility, Privacy, Nge Security, Update, Extras, Automation, and Storage — reachable from a searchable sidebar.
 * **Home**: The first page when Settings opens. It shows the version, uptime, memory and storage usage, battery, and security and backup status at a glance, with shortcuts to common pages.
 * **Task Manager**: A custom task manager. Search, sort and end processes (or force end), see live CPU and memory graphs with per-core usage, and start, stop or restart systemd services.
-* **Desktop**: Configure the COSMIC panel position, size and auto-hide, translucent panel, dock, and wallpaper rotation. Default wallpaper, accent color and panel settings ship in `/etc/skel`.
+* **File Manager**: A custom file manager, NgeOS Files. It supports folder navigation, name search, list and grid views, sorting, new folders, rename, copy/cut/paste, Trash (restore and empty), Open With, and properties, and it is registered as the default app for opening folders.
+* **Desktop**: Move the COSMIC panel and dock to any edge. The layout is fixed to the NgeOS default and applets cannot be added to the dock (app pinning is allowed). Wallpaper rotation is also configurable. Default wallpaper, accent color and panel settings ship in `/etc/skel`.
 * **Installer**: The Anaconda Web UI in `disk_config/iso.toml` (language selection, Asia/Tokyo, jp106) is branded with the NgeOS logo and dark theme. After install, it runs `bootc switch` to fetch the NgeOS image.
 * **Time Sync**: Enables NTP (chrony) on boot and syncs the clock automatically.
 * **Multilingual**: Installs locale and language packs for major languages; switch languages in Settings.
@@ -121,6 +124,7 @@ It includes Japanese input/fonts (Fcitx5 + Mozc, Noto Sans CJK JP), Wine / Winet
 * **`ngeos-deb-installer`**: Automatic `.deb` package installer via Distrobox
 * **`ngeos-wine-manager`**: Wine prefix manager (init, `winecfg`, `winetricks`, `tar.zst` backup)
 * **`ngeos-task-manager`**: Task Manager (process list, live CPU/memory graphs, and service management)
+* **`ngeos-files`**: File Manager (folder navigation, search, copy/move, Trash, and view modes)
 * **`ngeos-theme-manager`**: Theme & color settings (dark/light mode, presets, and custom HEX colors)
 * **`ngeos-disk-health`**: Disk health & lifespan tool (`smartctl`, `nvme`, `lsblk` / `df -h`)
 * **`ngeos-equalizer`**: Audio equalizer (presets, band gain in dB, and EasyEffects integration)

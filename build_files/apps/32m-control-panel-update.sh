@@ -38,10 +38,7 @@ def get_auto_update_timer():
 
 def get_update_status():
     """rpm-ostree status のパース結果"""
-    if shutil.which("rpm-ostree"):
-        out = run("rpm-ostree status 2>/dev/null", "")
-    else:
-        out = run("bootc status 2>/dev/null", "")
+    out = run("rpm-ostree status 2>/dev/null", "")
     return out
 
 
@@ -191,7 +188,7 @@ class UpdatePage(BasePage):
 
         def worker():
             try:
-                cmd = ["rpm-ostree", "upgrade", "--check"] if shutil.which("rpm-ostree") else ["bootc", "upgrade", "--check"]
+                cmd = ["rpm-ostree", "upgrade", "--check"]
                 r = subprocess.run(
                     cmd,
                     capture_output=True, text=True, timeout=120,
@@ -255,9 +252,8 @@ class UpdatePage(BasePage):
             try:
                 env = os.environ.copy()
                 env["LC_ALL"] = "C"
-                _upgrade_bin = "rpm-ostree" if shutil.which("rpm-ostree") else "bootc"
                 proc = subprocess.Popen(
-                    ["pkexec", _upgrade_bin, "upgrade"],
+                    ["pkexec", "rpm-ostree", "upgrade"],
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
                     text=True, env=env,
