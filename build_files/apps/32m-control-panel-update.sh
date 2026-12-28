@@ -5,6 +5,7 @@ cat << 'PYEOF' > /usr/lib/ngeos/panel/update.py
 """NgeOS アップデート — rpm-ostree 統合・進捗・履歴"""
 import os
 import re
+import shutil
 import threading
 import subprocess
 import gi
@@ -37,7 +38,10 @@ def get_auto_update_timer():
 
 def get_update_status():
     """rpm-ostree status のパース結果"""
-    out = run("rpm-ostree status 2>/dev/null", "")
+    if shutil.which("bootc"):
+        out = run("bootc status 2>/dev/null", "")
+    else:
+        out = run("rpm-ostree status 2>/dev/null", "")
     return out
 
 
@@ -80,10 +84,11 @@ class UpdatePage(BasePage):
         super().__init__(window, **kwargs)
 
     def build(self):
-        self._build_current()
         self._build_manual_update()
+        self._build_available_update_contents()
+        self._build_past_update_contents()
         self._build_auto_update()
-        self._build_history()
+        self._build_current()
 
     # ==================================================================
     # 現在のバージョン
@@ -186,8 +191,9 @@ class UpdatePage(BasePage):
 
         def worker():
             try:
+                cmd = ["bootc", "upgrade", "--check"] if shutil.which("bootc") else ["rpm-ostree", "upgrade", "--check"]
                 r = subprocess.run(
-                    ["rpm-ostree", "upgrade", "--check"],
+                    cmd,
                     capture_output=True, text=True, timeout=120,
                 )
                 GLib.idle_add(self._finish_check, r.returncode,
@@ -249,8 +255,9 @@ class UpdatePage(BasePage):
             try:
                 env = os.environ.copy()
                 env["LC_ALL"] = "C"
+                _upgrade_bin = "bootc" if shutil.which("bootc") else "rpm-ostree"
                 proc = subprocess.Popen(
-                    ["pkexec", "rpm-ostree", "upgrade"],
+                    ["pkexec", _upgrade_bin, "upgrade"],
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
                     text=True, env=env,
@@ -317,6 +324,85 @@ class UpdatePage(BasePage):
             subprocess.Popen(["systemctl", "reboot"])
         except Exception as e:
             self.toast(f"エラー: {e}")
+
+    # ==================================================================
+    # 利用可能な更新内容（更新がある場合）
+    # ==================================================================
+    def _build_available_update_contents(self):
+        self.heading("利用可能な更新内容" if IS_JA else "Available update contents")
+        grp = self.group()
+        releases = self._load_release_notes()
+        if not releases:
+            row = Adw.ActionRow()
+            row.set_title("更新内容を取得できません" if IS_JA
+                          else "Update contents unavailable")
+            grp.add(row)
+            return
+        latest = releases[0]
+        title = latest.get("title", {}).get("ja" if IS_JA else "en", latest.get("version", ""))
+        summary = latest.get("summary", {}).get("ja" if IS_JA else "en", "")
+        row = Adw.ActionRow()
+        row.set_title(title)
+        row.set_subtitle(summary)
+        grp.add(row)
+        for change in latest.get("changes", []):
+            text = change.get("ja" if IS_JA else "en", "")
+            if not text:
+                continue
+            r = Adw.ActionRow()
+            r.set_title("• " + text)
+            grp.add(r)
+
+    # ==================================================================
+    # 過去のバージョンの更新内容
+    # ==================================================================
+    def _build_past_update_contents(self):
+        self.heading("過去のバージョン" if IS_JA else "Previous versions")
+        grp = self.group()
+        row = Adw.ActionRow()
+        row.set_title("過去のバージョンの更新内容を見る" if IS_JA
+                      else "View previous version update contents")
+        row.set_subtitle("リリースノートを開きます" if IS_JA
+                         else "Open release notes")
+        row.set_activatable(True)
+        row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
+        row.connect("activated", lambda r: self._show_past_release_notes())
+        grp.add(row)
+
+    def _load_release_notes(self):
+        try:
+            import json
+            with open("/usr/share/ngeos/release-notes.json", encoding="utf-8") as f:
+                data = json.load(f)
+            return data.get("releases", [])
+        except Exception:
+            return []
+
+    def _show_past_release_notes(self):
+        dlg = Adw.Window(transient_for=self.window, modal=True)
+        dlg.set_title("過去の更新内容" if IS_JA else "Previous update contents")
+        dlg.set_default_size(620, 700)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        dlg.set_content(root)
+        root.append(Adw.HeaderBar())
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_vexpand(True)
+        page = Adw.PreferencesPage()
+        scrolled.set_child(page)
+        root.append(scrolled)
+        for rel in self._load_release_notes():
+            grp = Adw.PreferencesGroup()
+            grp.set_title(rel.get("title", {}).get("ja" if IS_JA else "en", rel.get("version", "")))
+            grp.set_description(rel.get("date", ""))
+            page.add(grp)
+            for change in rel.get("changes", []):
+                text = change.get("ja" if IS_JA else "en", "")
+                if not text:
+                    continue
+                r = Adw.ActionRow()
+                r.set_title("• " + text)
+                grp.add(r)
+        dlg.present()
 
     # ==================================================================
     # 自動更新
